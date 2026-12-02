@@ -3,6 +3,18 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.10.0",
+      "date": "2026-12-02",
+      "title": "Sariling Cloud (Firebase) edition",
+      "type": "new",
+      "bullets": [
+        "The ₱499 'Sariling Cloud' planner now syncs to YOUR OWN Google Firebase account — your data lives in a database you own, always active, no third party",
+        "A storage meter on the Account page shows how much of your free 1 GB you've used (text + photos)",
+        "Same sync, conflict protection, and photo backup as before — only the home of your data changed"
+      ],
+      "published": false
+    },
+    {
       "version": "0.9.0",
       "date": "2026-12-02",
       "title": "Try-before-you-buy (Solo)",

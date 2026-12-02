@@ -1901,7 +1901,73 @@ function sbCfg() {
   try { s = JSON.parse(localStorage.getItem(SBC + '.seen') || '{}') || {}; if (c.supabaseUrl && c.supabaseAnonKey && (s.u !== c.supabaseUrl || s.k !== c.supabaseAnonKey || s.m !== c.contactEmail)) { s = { u: c.supabaseUrl, k: c.supabaseAnonKey, m: c.contactEmail || '' }; localStorage.setItem(SBC + '.seen', JSON.stringify(s)); } } catch (e) { }
   return { url: String(o.supabaseUrl || c.supabaseUrl || s.u || '').replace(/\/+$/, ''), key: o.supabaseAnonKey || c.supabaseAnonKey || s.k || '', mail: o.contactEmail || c.contactEmail || s.m || '' };
 }
-const sbOn = () => { const c = sbCfg(); return !!(c.url && c.key); };
+/* ---------- v0.10.0 Firebase Edition: parehong sync engine, ibang transport.
+   Aktibo kapag ang config.js ay may kind:'firebase' + apiKey + databaseURL.
+   Auth = Firebase Identity Toolkit REST (email+password; walang SDK, walang
+   bundler). Docs = /docs/{uid} sa Realtime Database na may ATOMIC na
+   compare-and-set gamit ang ETag + if-match (412 = conflict, parehong
+   dialog). Photos = /photos/{uid}/{id} bilang base64. Entitlements: wala —
+   sariling instance nila ito, laging aktibo. ---------- */
+function fbCfg() {
+  const c = window.PLANNER_CONFIG || {};
+  if (c.kind !== 'firebase') return null;
+  const db = String(c.databaseURL || '').replace(/\/+$/, '');
+  if (!c.apiKey || !db) return null;
+  return { key: c.apiKey, db, mail: c.contactEmail || '' };
+}
+function FB() { return !!fbCfg(); }
+function sbOn() { if (FB()) return true; const c = sbCfg(); return !!(c.url && c.key); }
+async function fbAuthRefresh(a) {
+  const c = fbCfg(); let r;
+  try {
+    r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + c.key, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) });
+  } catch (e) { throw new Error('offline'); }
+  if (!r.ok) { if (r.status === 400 || r.status === 401 || r.status === 403) { au.clear(); SY.st = 'off'; syUi(true); toast('Please sign in again'); } throw new Error('auth'); }
+  const j = await r.json();
+  const n = { at: j.id_token, rt: j.refresh_token, exp: Date.now() + (+j.expires_in || 3600) * 1000, uid: j.user_id || a.uid, email: a.email };
+  au.set(n); return n;
+}
+function fbFriendly(m) {
+  m = String(m || '');
+  if (/EMAIL_EXISTS/.test(m)) return 'That email already has an account. Try signing in.';
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)) return 'Email or password is not right.';
+  if (/WEAK_PASSWORD/.test(m)) return 'Use a longer password (at least 8 characters).';
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return 'Too many tries. Please wait a minute.';
+  if (/INVALID_EMAIL/.test(m)) return 'Please check the email address.';
+  return 'Something went wrong. Please try again.';
+};
+async function fbAuthOp(op, body) {
+  const c = fbCfg(); let r;
+  try { r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + op + '?key=' + c.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error('You seem to be offline. Try again when you have a connection.'); }
+  let j = {}; try { j = await r.json(); } catch (e) { }
+  if (!r.ok) throw new Error(fbFriendly(j.error && j.error.message));
+  return j;
+}
+/* authed RTDB REST. opts.etag: isama ang ETag ng node; opts.match: if-match
+   na compare-and-set (412 → {conflict:true}) */
+async function fbReq(method, path, body, opts) {
+  opts = opts || {}; const c = fbCfg(); let a = au.get();
+  if (a && a.exp - Date.now() < 60000) a = await fbAuthRefresh(a);
+  const h = {};
+  if (opts.etag) h['X-Firebase-ETag'] = 'true';
+  if (opts.match) h['if-match'] = opts.match;
+  let r;
+  try { r = await fetch(c.db + path + '.json?auth=' + encodeURIComponent((a && a.at) || '') + (opts.q ? '&' + opts.q : ''), { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  catch (e) { throw new Error('offline'); }
+  if (r.status === 401 && a && !opts.retried) { await fbAuthRefresh(a); return fbReq(method, path, body, { ...opts, retried: true }); }
+  if (r.status === 412) return { conflict: true };
+  if (!r.ok) throw new Error('server');
+  return { data: await r.json(), etag: r.headers.get('ETag') };
+}
+function fbB64ToBlob(b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: 'image/jpeg' }); };
+/* tantiya ng laman ng SARILI NILANG database vs 1 GB free (text + photos
+   na naka-sync) — ang eksaktong bilang ay nasa Firebase console nila */
+function fbUsage() {
+  let bytes = syPayload().length;
+  try { bytes += (SG.bytes || 0) + Math.ceil((SG.bytes || 0) / 3); } catch (e) { }   // base64 overhead ~33%
+  return bytes;
+}
 const au = { get() { try { return JSON.parse(store.get(SBK) || 'null'); } catch (e) { return null; } }, set(o) { store.set(SBK, JSON.stringify(o)); }, clear() { try { localStorage.removeItem(SBK); } catch (e) { } } };
 const sy = {
   get() { let o = {}; try { o = JSON.parse(store.get(SYK) || '{}') || {}; } catch (e) { } if (!o.dev) { o.dev = 'd' + Math.random().toString(36).slice(2, 8); store.set(SYK, JSON.stringify(o)); } if (o.photos === undefined) o.photos = true; return o; },
@@ -1918,6 +1984,7 @@ let refreshing = null;
 async function authRefresh(a, force) {
   if (refreshing) return refreshing;
   refreshing = (async () => {
+    if (FB()) return fbAuthRefresh(a);
     const c = sbCfg();
     let r; try { r = await fetch(c.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.rt }) }); } catch (e) { throw new Error('offline'); }
     if (!r.ok) { if (r.status === 400 || r.status === 401 || r.status === 403) { au.clear(); SY.st = 'off'; syUi(true); toast('Please sign in again'); } throw new Error('auth'); }
@@ -1937,6 +2004,13 @@ async function sbReq(method, path, body, o) {
   return r;
 }
 async function authCall(path, body, method, token) {
+  if (FB()) {
+    const map = j => ({ access_token: j.idToken, refresh_token: j.refreshToken, expires_in: +j.expiresIn || 3600, user: { id: j.localId, email: j.email } });
+    if (path.indexOf('/auth/v1/signup') === 0) return map(await fbAuthOp('signUp', { email: body.email, password: body.password, returnSecureToken: true }));
+    if (path.indexOf('/auth/v1/token') === 0) return map(await fbAuthOp('signInWithPassword', { email: body.email, password: body.password, returnSecureToken: true }));
+    if (path.indexOf('/auth/v1/recover') === 0) { await fbAuthOp('sendOobCode', { requestType: 'PASSWORD_RESET', email: body.email }); return {}; }
+    throw new Error('Something went wrong. Please try again.');
+  }
   const c = sbCfg(); let r;
   try { r = await fetch(c.url + path, { method: method || 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) }); } catch (e) { throw new Error('You seem to be offline. Try again when you have a connection.'); }
   let j = {}; try { j = await r.json(); } catch (e) { }
@@ -1954,7 +2028,7 @@ function afterSignIn() {
 async function acSignUp() {
   const m = ($('#ac-mail')?.value || '').trim(), p = $('#ac-pw')?.value || '';
   if (!/^\S+@\S+\.\S+$/.test(m)) { acMsg('Please enter your email.'); return; } if (p.length < 8) { acMsg('Use at least 8 characters for the password.'); return; }
-  if (!$('#ac-agree')?.checked) { acMsg('Please tick the box to agree to the Terms and Privacy Policy.'); return; }
+  const agEl = $('#ac-agree'); if (agEl && !agEl.checked) { acMsg('Please tick the box to agree to the Terms and Privacy Policy.'); return; }
   acMsg('Creating your account...', true);
   try {
     const j = await authCall('/auth/v1/signup', { email: m, password: p });
@@ -1975,15 +2049,20 @@ async function acForgot() {
 }
 function acMsg(t, good) { const e = $('#ac-msg'); if (e) { e.textContent = t || ''; e.style.color = good ? 'var(--mut,#777)' : '#b3283d'; } }
 async function acSignOut() {
-  try { await sbReq('POST', '/auth/v1/logout', undefined); } catch (e) { }
+  if (!FB()) try { await sbReq('POST', '/auth/v1/logout', undefined); } catch (e) { }
   au.clear(); SY.st = 'off'; SY.ent = null; SY.conflict = null; closeDlg(); const s = sy.get(); sy.set({ dev: s.dev, photos: s.photos, uid: s.uid, base: 0, hash: '' }); syUi(true); toast('Signed out. Your planner stays on this device');
 }
 async function acDeleteCloud(account) {
   try {
     SY.busy = true; syState('busy', 'Removing your cloud copy...');
     const a = au.get(); await syDelPhotos(a.uid);
-    const r = await sbReq('POST', '/rest/v1/rpc/' + (account ? 'delete_my_account' : 'delete_my_cloud_data'), {});
-    if (!r.ok) throw new Error('Could not remove it. Try again.');
+    if (FB()) {
+      await fbReq('DELETE', '/docs/' + a.uid);
+      if (account) await fbAuthOp('delete', { idToken: (au.get() || {}).at });
+    } else {
+      const r = await sbReq('POST', '/rest/v1/rpc/' + (account ? 'delete_my_account' : 'delete_my_cloud_data'), {});
+      if (!r.ok) throw new Error('Could not remove it. Try again.');
+    }
     const s = sy.get(); sy.set({ dev: s.dev, photos: s.photos, uid: account ? '' : s.uid, base: 0, hash: '' });
     au.clear(); SY.st = 'off'; SY.ent = null; SY.conflict = null; clearTimeout(SY.t);          // after removing the cloud copy, sync stays off until you sign in again
     toast(account ? 'Account deleted. Your planner stays on this device' : 'Cloud copy removed and sync is off. Sign in again to start fresh');
@@ -1991,6 +2070,7 @@ async function acDeleteCloud(account) {
   SY.busy = false; syUi(true);
 }
 async function syDelPhotos(uid) {
+  if (FB()) { await fbReq('DELETE', '/photos/' + uid); return; }
   const names = await syListPhotos(uid); if (!names.length) return;
   for (let i = 0; i < names.length; i += 100) await sbReq('DELETE', '/storage/v1/object/photos', { prefixes: names.slice(i, i + 100).map(n => uid + '/' + n) });
 }
@@ -1998,6 +2078,7 @@ async function syDelPhotos(uid) {
 /* link from the email (confirm / reset password) lands here with tokens in the address */
 function syHash() {
   try {
+    if (FB()) return;
     if (!sbOn() || !location.hash || location.hash.indexOf('access_token=') < 0) return;
     const p = new URLSearchParams(location.hash.slice(1)); const at = p.get('access_token'), rt = p.get('refresh_token');
     if (!at || !rt) return;
@@ -2020,6 +2101,7 @@ async function sySetPw() {
 
 /* ---------- plan / free beta ---------- */
 async function entRefresh(force) {
+  if (FB()) { SY.ent = { plan: 'own', exp: null, active: true }; SY.entAt = Date.now(); return SY.ent; }
   if (!force && SY.ent && Date.now() - SY.entAt < 60000) return SY.ent;
   const a = au.get(); const r = await sbReq('GET', '/rest/v1/entitlements?select=plan,expires_at&user_id=eq.' + a.uid);
   if (!r.ok) throw new Error('plan');
@@ -2054,9 +2136,7 @@ async function syncRun(reason) {
   try {
     syState('busy', 'Syncing...');
     const ent = await entRefresh(reason === 'manual' || reason === 'signin');
-    const mr = await sbReq('GET', '/rest/v1/docs?select=version,updated_at,device');
-    if (!mr.ok) throw new Error('server');
-    const meta = (await mr.json())[0], sv = meta ? meta.version : 0;
+    const meta = await syMeta(), sv = meta ? meta.version : 0;
     let s = sy.get(); const payload = syPayload(), h = hashStr(payload), dirty = h !== (s.hash || '');
     if (sv === (s.base || 0)) {
       if (dirty && (s.base > 0 || hasAnyData())) {
@@ -2079,6 +2159,17 @@ async function syncRun(reason) {
   if (SY.again) { SY.again = false; setTimeout(() => syncRun('again'), 400); }
 }
 async function syPush(base, payload) {
+  if (FB()) {
+    if (payload.length > 6e6) { syState('error', 'Your planner is too big to sync (over 6 MB). Remove old items or export a backup.'); return 'stop'; }
+    const uid = au.get().uid;
+    const cur = await fbReq('GET', '/docs/' + uid, undefined, { etag: true });
+    const sv = cur.data ? (+cur.data.version || 0) : 0;
+    if (sv !== base) return 'conflict';
+    const put = await fbReq('PUT', '/docs/' + uid, { version: base + 1, state: payload, device: deviceLabel(), updated: new Date().toISOString() }, { match: cur.etag });
+    if (put.conflict) return 'conflict';
+    sy.patch({ base: base + 1, hash: hashStr(payload), last: Date.now(), uid });
+    return 'ok';
+  }
   const r = await sbReq('POST', '/rest/v1/rpc/push_doc', { p_base: base, p_state: payload, p_device: deviceLabel() });
   if (!r.ok) throw new Error('server');
   const j = await r.json();
@@ -2088,7 +2179,13 @@ async function syPush(base, payload) {
   if (j.error === 'too_big') { syState('error', 'Your planner is too big to sync (over 6 MB). Remove old items or export a backup.'); return 'stop'; }
   throw new Error('server');
 }
+async function syMeta() {
+  if (FB()) { const { data } = await fbReq('GET', '/docs/' + au.get().uid + '/version'); return data == null ? null : { version: +data || 0 }; }
+  const r = await sbReq('GET', '/rest/v1/docs?select=version,updated_at,device'); if (!r.ok) throw new Error('server');
+  return (await r.json())[0] || null;
+}
 async function syFetchDoc() {
+  if (FB()) { const { data } = await fbReq('GET', '/docs/' + au.get().uid); return data ? { version: +data.version || 0, state: data.state, updated_at: data.updated, device: data.device } : null; }
   const r = await sbReq('GET', '/rest/v1/docs?select=version,state,updated_at,device'); if (!r.ok) throw new Error('server');
   return (await r.json())[0] || null;
 }
@@ -2137,6 +2234,7 @@ async function syResolve(useCloud) {
 
 /* ---------- photos ---------- */
 async function syListPhotos(uid) {
+  if (FB()) { const { data } = await fbReq('GET', '/photos/' + uid, undefined, { q: 'shallow=true' }); return Object.keys(data || {}).map(id => id + '.jpg'); }
   const out = []; for (let off = 0; off < 2000; off += 1000) {
     const r = await sbReq('POST', '/storage/v1/object/list/photos', { prefix: uid, limit: 1000, offset: off, sortBy: { column: 'name', order: 'asc' } });
     if (!r.ok) throw new Error('server'); const a = await r.json(); a.forEach(o => { if (o.name && /\.jpg$/.test(o.name)) out.push(o.name); }); if (a.length < 1000) break;
@@ -2149,10 +2247,18 @@ async function syPhotos(dir, stateStr) {
     const want = refsOf(dir === 'down' ? stateStr : syPayload()).filter(i => /^[\w-]+$/.test(i));
     if (dir === 'up') {
       const need = want.filter(i => have.has(i) && !onSrv.has(i)); let k = 0;
-      for (const id of need) { syState('busy', `Uploading photos ${++k}/${need.length}`); const b = await IMG.blob(id); if (!b) continue; const r = await sbReq('POST', `/storage/v1/object/photos/${uid}/${id}.jpg`, b, { type: 'image/jpeg' }); if (!r.ok && r.status !== 409 && r.status !== 400) throw new Error(r.status === 403 ? 'no_access' : 'server'); }
+      for (const id of need) {
+        syState('busy', `Uploading photos ${++k}/${need.length}`); const b = await IMG.blob(id); if (!b) continue;
+        if (FB()) { const b64 = String(await blobToData(b)).split(',')[1] || ''; await fbReq('PUT', '/photos/' + uid + '/' + id, b64); }
+        else { const r = await sbReq('POST', `/storage/v1/object/photos/${uid}/${id}.jpg`, b, { type: 'image/jpeg' }); if (!r.ok && r.status !== 409 && r.status !== 400) throw new Error(r.status === 403 ? 'no_access' : 'server'); }
+      }
     } else {
       const need = want.filter(i => !have.has(i) && onSrv.has(i)); let k = 0;
-      for (const id of need) { syState('busy', `Getting photos ${++k}/${need.length}`); const r = await sbReq('GET', `/storage/v1/object/authenticated/photos/${uid}/${id}.jpg`); if (r.ok) await IMG.put(await r.blob(), id); }
+      for (const id of need) {
+        syState('busy', `Getting photos ${++k}/${need.length}`);
+        if (FB()) { const { data } = await fbReq('GET', '/photos/' + uid + '/' + id); if (data) await IMG.put(fbB64ToBlob(data), id); }
+        else { const r = await sbReq('GET', `/storage/v1/object/authenticated/photos/${uid}/${id}.jpg`); if (r.ok) await IMG.put(await r.blob(), id); }
+      }
       if (need.length) imgRefreshSoon();
     }
   } catch (e) { if (e.message === 'offline') throw e; /* photos are best effort; the text part already synced */ }
@@ -2187,6 +2293,7 @@ function syUi(full) {
 function planLine() {
   const e = SY.ent; if (!e) return 'Checking your plan...';
   const d = e.exp ? new Date(e.exp).toLocaleDateString([], { dateStyle: 'medium' }) : '';
+  if (e.plan === 'own') return 'Sariling cloud \u2014 ikaw ang may-ari, laging aktibo';
   if (e.plan === 'paid') return e.active ? 'Paid plan' + (d ? ' until ' + d : '') : 'Paid plan ended ' + d;
   if (e.plan === 'beta') return e.active ? 'Free beta' + (d ? ' until ' + d : '') : 'Free beta ended ' + d;
   return 'No active plan';
@@ -2198,9 +2305,11 @@ function accountSection() {
   if (!sbOn()) return `<h3 class="st">Account and sync</h3><p class="small mut">Cloud sync is not set up on this copy of the planner. Everything else works. You can back up to a file below.</p><p class="small mut">Opened from: ${esc(location.protocol === 'file:' ? 'a file on this device' : location.host)}. If this is your live website, its config.js did not load. Open ${esc(location.origin)}/config.js in a new tab and check it shows your Supabase address.</p>`;
   const a = au.get(), c = sbCfg();
   if (!signedIn()) return `<h3 class="st">Account and sync</h3>
-  <p class="small mut">Optional. An account keeps your planner in sync across your phone and computer. The planner works the same without one. Free during the beta.</p>
+  <p class="small mut">${FB()
+    ? 'Ito ang SARILI MONG cloud (nasa Google account mo mismo ang database). Gumawa ng account dito para mag-sync ang planner mo sa lahat ng device mo \u2014 ikaw lang ang may access.'
+    : 'Optional. An account keeps your planner in sync across your phone and computer. The planner works the same without one. Free during the beta.'}</p>
   <div class="addr" style="flex-wrap:wrap"><input id="ac-mail" type="email" autocomplete="email" placeholder="Email" aria-label="Email"><input id="ac-pw" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" aria-label="Password" data-enter="ac-in"></div>
-  <label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="ac-agree" type="checkbox" style="margin-top:3px"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> (needed to create an account).</span></label>
+  ${FB() ? '' : `<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="ac-agree" type="checkbox" style="margin-top:3px"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> (needed to create an account).</span></label>`}
   <div class="row"><button id="ac-in" class="btn sm" data-a="acin">Sign in</button><button class="btn sm ghost" data-a="acup">Create account</button><button class="chip" data-a="acforgot">Forgot password</button></div><div class="small" id="ac-msg" aria-live="polite" style="min-height:18px;margin-top:6px"></div>`;
   const ent = SY.ent, s = sy.get();
   if (!SY.ent && SY.st !== 'busy') entRefresh().then(() => safeRefresh('settingsr')).catch(() => { });
@@ -2208,6 +2317,10 @@ function accountSection() {
   <div class="card"><div class="row sp"><div><b style="font-weight:500">${esc(a.email || 'Signed in')}</b><div class="small mut">${esc(planLine())}</div></div><button class="chip" data-a="acout">Sign out</button></div>
   <div class="small ${SY.st === 'error' || SY.st === 'noaccess' ? '' : 'mut'}" id="sy-line" style="margin-top:8px" aria-live="polite">${esc(syLine())}</div>
   <div class="row" style="margin-top:10px"><button class="btn sm" data-a="synow">${SY.st === 'conflict' ? 'Choose' : 'Sync now'}</button></div>
+  ${FB() ? (() => { const u = fbUsage(), cap = 1073741824, pc = Math.min(100, Math.round(u / cap * 100)); const tone = pc >= 80 ? 'bad' : pc >= 60 ? 'warn' : ''; return `
+  <div class="row sp" style="margin-top:12px"><span class="small">Laman ng sarili mong cloud database</span><b>${fmtMB(u)} <span class="mut" style="font-weight:400">of 1 GB free</span></b></div>
+  <div class="sgbar ${tone}" role="img" aria-label="${pc}% used"><i style="width:${Math.max(2, pc)}%"></i></div>
+  <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync). Eksaktong bilang: <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase console</a> \u2192 Realtime Database \u2192 Usage.</p>`; })() : ''}
   ${ent && !ent.active ? `<p class="small" style="margin-top:8px">${ent.plan === 'beta' ? 'The free beta has ended.' : 'Your plan is not active.'} Your planner and photos on this device are untouched. ${c.mail ? 'To keep syncing, email <a href="mailto:' + esc(c.mail) + '">' + esc(c.mail) + '</a>.' : ''}</p>` : ''}</div>
   <div class="row sp" style="margin-top:12px"><span class="small">Sync photos too <span class="mut">(uses your cloud storage)</span></span><button class="chip ${s.photos ? 'on' : ''}" data-a="syphotos" aria-pressed="${s.photos}">${s.photos ? 'On' : 'Off'}</button></div>
   <p class="small mut" style="margin-top:8px">Your whole planner is saved as one copy. If two devices change it at the same time, you choose which one to keep and the other is saved under Recover. The lock, your Gemini key and reminders stay on each device.</p>
