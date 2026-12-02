@@ -1,7 +1,7 @@
 {
   "app_id": "planner-2027",
   "name": "The 2027 Planner",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "integration_level": "L1",
   "stack": "Single-file PWA (index.html, no build) + whatsnew.js overlay + Supabase (Auth, Postgres, Storage)",
   "config": { "file": "config.js", "values": ["googleClientId", "supabaseUrl", "supabaseAnonKey", "contactEmail"] },

@@ -3,6 +3,17 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.9.0",
+      "date": "2026-12-02",
+      "title": "Try-before-you-buy (Solo)",
+      "type": "new",
+      "bullets": [
+        "The Solo planner now gives a free 3-day trial, then locks until you enter the unlock code we send after payment — everything you wrote stays safe",
+        "Solo copies no longer show cloud-sync sections that don't apply, and the Backup page shows when you last exported"
+      ],
+      "published": false
+    },
+    {
       "version": "0.8.1",
       "date": "2026-12-02",
       "title": "Mas malinis na Backup page",
