@@ -548,6 +548,9 @@ select.fld{appearance:auto}
 .slk input{width:100%;text-align:center;font:600 20px var(--ui,inherit);letter-spacing:.18em;text-transform:uppercase;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--paper2);color:inherit}
 .slk .ok{margin-top:10px;width:100%;border:0;border-radius:999px;padding:13px;font:600 15px var(--ui,inherit);cursor:pointer;background:linear-gradient(135deg,#f7e2a6,#d9b25f 55%,#b98a2e);color:#1a1206}
 .slk .err{min-height:18px;color:#c03a3a;font-size:13px;margin-top:6px}
+.slk input.txt{text-transform:none;letter-spacing:0;text-align:left;font:500 15px var(--ui,inherit);margin-top:8px}
+.slk .ghost{margin-top:8px;width:100%;border:1px solid var(--line);border-radius:999px;padding:11px;font:600 14px var(--ui,inherit);cursor:pointer;background:transparent;color:inherit}
+.slk .lnk{display:inline-block;margin-top:10px;font-size:13px;color:inherit;opacity:.75;text-decoration:underline;cursor:pointer;background:none;border:0}
 .phe{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--h);font-size:12px}
 .phe svg{width:38px;height:38px}
 .kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
@@ -2032,7 +2035,7 @@ async function acSignUp() {
   acMsg('Creating your account...', true);
   try {
     const j = await authCall('/auth/v1/signup', { email: m, password: p });
-    if (j.access_token) { authKeep(j); acMsg(''); afterSignIn(); toast('Account created. Free beta is on'); }
+    if (j.access_token) { authKeep(j); acMsg(''); afterSignIn(); toast('Account created. Your free trial is on'); }
     else acMsg('Almost done. We sent a link to ' + m + '. Open it to confirm, then sign in here.', true);
   } catch (e) { acMsg(e.message); }
 }
@@ -2101,13 +2104,13 @@ async function sySetPw() {
 
 /* ---------- plan / free beta ---------- */
 async function entRefresh(force) {
-  if (FB()) { SY.ent = { plan: 'own', exp: null, active: true }; SY.entAt = Date.now(); return SY.ent; }
+  if (FB()) { SY.ent = { plan: 'own', exp: null, active: true }; SY.entAt = Date.now(); try { gateRemember(SY.ent); gateApply(); } catch (x) { } return SY.ent; }
   if (!force && SY.ent && Date.now() - SY.entAt < 60000) return SY.ent;
   const a = au.get(); const r = await sbReq('GET', '/rest/v1/entitlements?select=plan,expires_at&user_id=eq.' + a.uid);
   if (!r.ok) throw new Error('plan');
   const e = (await r.json())[0];
   SY.ent = e ? { plan: e.plan, exp: e.expires_at, active: (e.plan === 'beta' || e.plan === 'paid') && (!e.expires_at || new Date(e.expires_at) > new Date()) } : { plan: 'none', exp: null, active: false };
-  SY.entAt = Date.now(); return SY.ent;
+  SY.entAt = Date.now(); try { gateRemember(SY.ent); gateApply(); } catch (x) { } return SY.ent;
 }
 
 /* ---------- what gets synced ---------- */
@@ -2272,7 +2275,7 @@ function syLine() {
     case 'busy': return SY.msg || 'Syncing...';
     case 'offline': return 'Offline. It will sync when you are back online.';
     case 'conflict': return 'Two different versions were found. Tap Choose.';
-    case 'noaccess': return 'Sync is paused because your free beta or plan is not active. Everything still works on this device, and you can still download your cloud copy.';
+    case 'noaccess': return 'Sync is paused because your free trial or plan is not active. You can still download your cloud copy.';
     case 'error': return 'Sync problem: ' + SY.msg;
     default: return sy.get().last ? 'Synced ' + ago(sy.get().last) : 'Ready to sync';
   }
@@ -2287,6 +2290,7 @@ function safeRefresh(pid) {
   } catch (e) { }
 }
 function syUi(full) {
+  try { gateApply(); } catch (x) { }
   const e = $('#sy-line'); if (e && !full) { e.textContent = syLine(); return; }
   if (full) { try { refreshPid('settingsr'); } catch (x) { } }
 }
@@ -2295,7 +2299,7 @@ function planLine() {
   const d = e.exp ? new Date(e.exp).toLocaleDateString([], { dateStyle: 'medium' }) : '';
   if (e.plan === 'own') return 'Sariling cloud \u2014 ikaw ang may-ari, laging aktibo';
   if (e.plan === 'paid') return e.active ? 'Paid plan' + (d ? ' until ' + d : '') : 'Paid plan ended ' + d;
-  if (e.plan === 'beta') return e.active ? 'Free beta' + (d ? ' until ' + d : '') : 'Free beta ended ' + d;
+  if (e.plan === 'beta') return e.active ? 'Free trial' + (d ? ' until ' + d : '') : 'Free trial ended ' + d;
   return 'No active plan';
 }
 function accountSection() {
@@ -2307,7 +2311,7 @@ function accountSection() {
   if (!signedIn()) return `<h3 class="st">Account and sync</h3>
   <p class="small mut">${FB()
     ? 'Ito ang SARILI MONG cloud (nasa Google account mo mismo ang database). Gumawa ng account dito para mag-sync ang planner mo sa lahat ng device mo \u2014 ikaw lang ang may access.'
-    : 'Optional. An account keeps your planner in sync across your phone and computer. The planner works the same without one. Free during the beta.'}</p>
+    : 'Optional. An account keeps your planner in sync across your phone and computer. You get a short free trial; after that, a one-time purchase keeps it open.'}</p>
   <div class="addr" style="flex-wrap:wrap"><input id="ac-mail" type="email" autocomplete="email" placeholder="Email" aria-label="Email"><input id="ac-pw" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" aria-label="Password" data-enter="ac-in"></div>
   ${FB() ? '' : `<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input id="ac-agree" type="checkbox" style="margin-top:3px"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> (needed to create an account).</span></label>`}
   <div class="row"><button id="ac-in" class="btn sm" data-a="acin">Sign in</button><button class="btn sm ghost" data-a="acup">Create account</button><button class="chip" data-a="acforgot">Forgot password</button></div><div class="small" id="ac-msg" aria-live="polite" style="min-height:18px;margin-top:6px"></div>`;
@@ -2321,7 +2325,7 @@ function accountSection() {
   <div class="row sp" style="margin-top:12px"><span class="small">Laman ng sarili mong cloud database</span><b>${fmtMB(u)} <span class="mut" style="font-weight:400">of 1 GB free</span></b></div>
   <div class="sgbar ${tone}" role="img" aria-label="${pc}% used"><i style="width:${Math.max(2, pc)}%"></i></div>
   <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync). Eksaktong bilang: <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase console</a> \u2192 Realtime Database \u2192 Usage.</p>`; })() : ''}
-  ${ent && !ent.active ? `<p class="small" style="margin-top:8px">${ent.plan === 'beta' ? 'The free beta has ended.' : 'Your plan is not active.'} Your planner and photos on this device are untouched. ${c.mail ? 'To keep syncing, email <a href="mailto:' + esc(c.mail) + '">' + esc(c.mail) + '</a>.' : ''}</p>` : ''}</div>
+  ${ent && !ent.active ? `<p class="small" style="margin-top:8px">${ent.plan === 'beta' ? 'The free trial has ended.' : 'Your plan is not active.'} Your planner and photos on this device are untouched. ${c.mail ? 'To keep syncing, email <a href="mailto:' + esc(c.mail) + '">' + esc(c.mail) + '</a>.' : ''}</p>` : ''}</div>
   <div class="row sp" style="margin-top:12px"><span class="small">Sync photos too <span class="mut">(uses your cloud storage)</span></span><button class="chip ${s.photos ? 'on' : ''}" data-a="syphotos" aria-pressed="${s.photos}">${s.photos ? 'On' : 'Off'}</button></div>
   <p class="small mut" style="margin-top:8px">Your whole planner is saved as one copy. If two devices change it at the same time, you choose which one to keep and the other is saved under Recover. The lock, your Gemini key and reminders stay on each device.</p>
   <details class="setupd"><summary>Remove my cloud data</summary><div class="row" style="margin-top:8px"><button class="chip danger" data-a="accloud">Delete my cloud copy</button><button class="chip danger" data-a="acdel">Delete my account</button></div><p class="small mut" style="margin-top:6px">This removes what is stored online. Your planner on this device is not touched.</p></details>`;
@@ -6514,6 +6518,130 @@ if (SOLO && SOLO.trial) (async () => {
   if (left <= 0) { soloLockShow(); return; }
   const stamp = 'dp.solo.toast', today = new Date().toDateString();
   if (store.get(stamp) !== today) { store.set(stamp, today); toast(`Libreng subok: ${left} araw na natitira. Kapag nagustuhan mo, i-message kami para sa unlock. 🙂`); }
+})();
+
+/* ---------- MAIN planner: 3-araw na libreng subok, tapos lock (v0.11.0) ----------
+   Aktibo kapag may cloud config (Supabase o sariling Firebase) at HINDI Solo.
+   BUKAS kung alinman: (a) nasa loob pa ng 3 araw mula nang unang buksan sa device
+   na ito; (b) naka-sign in at sabi ng server ay may AKTIBONG plan (trial o bayad;
+   sa sariling-Firebase ay laging aktibo); (c) naka-sign in at may na-cache na
+   aktibong plan para sa PAREHONG account (para gumana offline). Kapag naka-sign in
+   pero hindi pa nasasagot ng server (unang boot offline), hindi muna naglo-lock —
+   pagka-sagot ng "hindi aktibo", saka naglo-lock. Ang data ay HINDI binubura;
+   nakatago lang hanggang mag-sign in ang bayad na account. Tapat na tala:
+   client-side ito, kaya pampigil sa karaniwang user, hindi sa programmer. */
+const GATE_DAYS = 3;
+function gateOn() { return !window.PLANNER_SOLO && sbOn(); }
+function gateT0() {
+  let t = +(store.get('dp.gate.t0') || 0);
+  if (!t) { t = +(store.get('dp.firstRun') || 0) || Date.now(); store.set('dp.gate.t0', String(t)); }
+  return t;
+}
+function gateDaysLeft() { return Math.ceil((gateT0() + GATE_DAYS * 864e5 - Date.now()) / 864e5); }
+function gateCache() { try { return JSON.parse(store.get('dp.gate.ent') || 'null'); } catch (e) { return null; } }
+function gateRemember(ent) {
+  const a = au.get(); if (!a || !a.uid || !ent) return;
+  store.set('dp.gate.ent', JSON.stringify({ uid: a.uid, plan: ent.plan, exp: ent.exp || null, active: !!ent.active, at: Date.now() }));
+}
+/* true = aktibo, false = hindi, null = naka-sign in pero wala pang sagot ng server */
+function gateEntActive() {
+  const a = au.get(); if (!a || !a.uid || !a.rt) return false;
+  if (SY.ent) return !!SY.ent.active;
+  const c = gateCache(); if (!c || c.uid !== a.uid) return null;
+  if (!c.active) return false;
+  return !c.exp || new Date(c.exp) > new Date();
+}
+function gateOpen() {
+  if (!gateOn()) return true;
+  if (gateDaysLeft() > 0) return true;
+  const e = gateEntActive();
+  return e === true || e === null;
+}
+function gateContact() { try { return (FB() ? fbCfg().mail : sbCfg().mail) || 'digi.assist00@gmail.com'; } catch (e) { return 'digi.assist00@gmail.com'; } }
+function gateApply() {
+  if (gateOpen()) { const d = document.getElementById('glk'); if (d) { d.remove(); toast('Salamat! Bukas na ulit ang planner mo. 🎉'); } return; }
+  gateLockShow();
+}
+function gateLockShow() {
+  const mode = (au.get() && au.get().rt) ? 'acct' : 'anon';
+  const old = document.getElementById('glk');
+  if (old && old.dataset.mode === mode) return;
+  if (old) old.remove();
+  const c = esc(gateContact()), mail = esc((au.get() || {}).email || '');
+  const d = document.createElement('div'); d.className = 'slk'; d.id = 'glk'; d.dataset.mode = mode;
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Sign in to continue');
+  d.innerHTML = mode === 'acct'
+    ? `<div class="in"><h2>Salamat sa pagsubok!</h2>
+    <p>Natapos na ang <b>${GATE_DAYS}-araw na libreng subok</b> sa device na ito. <b>Buo at ligtas ang lahat ng naisulat mo.</b></p>
+    <p>Naka-sign in ka bilang <b>${mail}</b>, pero <b>wala pang aktibong plan</b> ang account na ito.</p>
+    <p>Para i-activate: i-message kami sa <b>${c}</b> at banggitin ang email na ito. Pagka-activate, pindutin ang I-check ulit.</p>
+    <button class="ok" id="glk-retry" type="button">I-check ulit</button>
+    <button class="ghost" id="glk-out" type="button">Mag-sign out</button>
+    <div class="err" id="glk-err"></div></div>`
+    : `<div class="in"><h2>Salamat sa pagsubok!</h2>
+    <p>Natapos na ang <b>${GATE_DAYS}-araw na libreng subok</b> sa device na ito. <b>Buo at ligtas ang lahat ng naisulat mo</b> — babalik lahat pagka-sign in.</p>
+    <p>Mag-sign in gamit ang account na may bayad na plan. Wala pa? I-message kami sa <b>${c}</b> para bumili at ma-activate ang account mo.</p>
+    <input class="txt" id="glk-mail" type="email" autocomplete="email" placeholder="Email">
+    <input class="txt" id="glk-pw" type="password" autocomplete="current-password" placeholder="Password">
+    ${FB() ? '' : `<label class="small" id="glk-agreew" style="display:none;gap:8px;align-items:flex-start;margin:10px 0 0;text-align:left"><input id="glk-agree" type="checkbox" style="margin-top:3px"><span>Sumasang-ayon ako sa <a href="terms.html" target="_blank" rel="noopener">Terms</a> at <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>`}
+    <button class="ok" id="glk-in" type="button">Mag-sign in</button>
+    <button class="ghost" id="glk-up" type="button">Wala pang account? Gumawa dito</button>
+    <button class="lnk" id="glk-forgot" type="button">Nakalimutan ang password</button>
+    <div class="err" id="glk-err"></div></div>`;
+  document.body.appendChild(d);
+  const err = t => { const e = document.getElementById('glk-err'); if (e) e.textContent = t || ''; };
+  if (mode === 'acct') {
+    document.getElementById('glk-retry').addEventListener('click', async () => {
+      err('Chine-check...');
+      try { const ent = await entRefresh(true); if (!ent.active) err('Wala pa ring aktibong plan ang ' + ((au.get() || {}).email || 'account na ito') + '. I-message kami para ma-activate.'); }
+      catch (e) { err('Hindi ma-check ngayon (offline?). Subukan ulit kapag online.'); }
+    });
+    document.getElementById('glk-out').addEventListener('click', async () => { try { await acSignOut(); } catch (e) { } gateApply(); });
+  } else {
+    const go = async () => {
+      const m = (document.getElementById('glk-mail').value || '').trim(), p = document.getElementById('glk-pw').value || '';
+      if (!m || !p) { err('Ilagay ang email at password.'); return; }
+      err('Nagsa-sign in...');
+      try {
+        const j = await authCall('/auth/v1/token?grant_type=password', { email: m, password: p });
+        authKeep(j); afterSignIn();
+        const ent = await entRefresh(true);
+        if (!ent.active) gateLockShow();     // lilipat sa 'acct' na mensahe (walang aktibong plan)
+      } catch (e) { err(e.message || 'Hindi makapag-sign in.'); }
+    };
+    document.getElementById('glk-in').addEventListener('click', go);
+    document.getElementById('glk-pw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    let up = false;
+    document.getElementById('glk-up').addEventListener('click', async () => {
+      const agw = document.getElementById('glk-agreew'), btn = document.getElementById('glk-up');
+      if (!up) { up = true; if (agw) agw.style.display = 'flex'; btn.textContent = 'Gumawa ng account'; btn.className = 'ok'; document.getElementById('glk-in').className = 'ghost'; err('Ilagay ang email at password (8+ characters), tapos pindutin ulit.'); return; }
+      const m = (document.getElementById('glk-mail').value || '').trim(), p = document.getElementById('glk-pw').value || '';
+      if (!/^\S+@\S+\.\S+$/.test(m)) { err('Ilagay ang email mo.'); return; }
+      if (p.length < 8) { err('Gumamit ng 8+ characters na password.'); return; }
+      const ag = document.getElementById('glk-agree'); if (ag && !ag.checked) { err('I-tick muna ang Terms at Privacy Policy.'); return; }
+      err('Ginagawa ang account...');
+      try {
+        const j = await authCall('/auth/v1/signup', { email: m, password: p });
+        if (j.access_token) { authKeep(j); afterSignIn(); const ent = await entRefresh(true); if (!ent.active) gateLockShow(); }
+        else err('Halos tapos na. May ipinadala kaming link sa ' + m + ' — buksan ito para i-confirm, tapos mag-sign in dito.');
+      } catch (e) { err(e.message || 'Hindi makagawa ng account.'); }
+    });
+    document.getElementById('glk-forgot').addEventListener('click', async () => {
+      const m = (document.getElementById('glk-mail').value || '').trim();
+      if (!/^\S+@\S+\.\S+$/.test(m)) { err('I-type muna ang email mo sa itaas.'); return; }
+      try { await authCall('/auth/v1/recover', { email: m }); err('Kung may account ang email na iyan, papunta na ang reset link.'); } catch (e) { err(e.message); }
+    });
+  }
+}
+if (gateOn()) (() => {
+  gateApply();
+  if (!gateOpen()) return;
+  const left = gateDaysLeft();
+  if (left > 0 && gateEntActive() !== true) {
+    const stamp = 'dp.gate.toast', today = new Date().toDateString();
+    if (store.get(stamp) !== today) { store.set(stamp, today); toast(`Libreng subok: ${left} araw na natitira. Mag-sign in na may bayad na account para tuloy-tuloy. 🙂`); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) gateApply(); });
 })();
 
 /* ---------- gentle backup reminder (solo / hindi naka-sync na gamit) ---------- */

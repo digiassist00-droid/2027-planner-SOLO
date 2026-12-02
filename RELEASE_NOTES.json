@@ -3,6 +3,18 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.11.0",
+      "date": "2026-12-02",
+      "title": "Free 3-day trial, then sign in",
+      "type": "new",
+      "bullets": [
+        "Every new device gets a free 3-day trial of the full planner",
+        "After that, sign in with an account that has an active plan and everything you wrote comes right back — nothing is deleted",
+        "You can sign in or create your account right from the unlock screen"
+      ],
+      "published": false
+    },
+    {
       "version": "0.10.0",
       "date": "2026-12-02",
       "title": "Sariling Cloud (Firebase) edition",

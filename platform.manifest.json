@@ -1,7 +1,7 @@
 {
   "app_id": "planner-2027",
   "name": "The 2027 Planner",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "integration_level": "L1",
   "stack": "Single-file PWA (index.html, no build) + whatsnew.js overlay + cloud backend: Supabase (Auth, Postgres, Storage) OR customer-owned Firebase (Auth + Realtime Database, since 0.10.0)",
   "config": { "file": "config.js", "values": ["googleClientId", "supabaseUrl", "supabaseAnonKey", "contactEmail"], "firebase_mode": ["kind='firebase'", "apiKey", "databaseURL", "contactEmail"] },

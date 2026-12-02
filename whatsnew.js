@@ -1,4 +1,4 @@
-/* 2027 Planner — What's New widget (v0.10.0, additive overlay)
+/* 2027 Planner — What's New widget (v0.11.0, additive overlay)
    Loads published release notes + announcements for this app straight from
    the platform database, so updates appear here AUTOMATICALLY the moment you
    publish them in the Control Plane — this file never needs editing for that.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var APP_ID = 'planner-2027';
-  var APP_VERSION = '0.10.0';
+  var APP_VERSION = '0.11.0';
   var CFG = (typeof window !== 'undefined' && window.PLANNER_CONFIG) || {};
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.fetch) return;
   var BASE = String(CFG.supabaseUrl).replace(/\/+$/, '');
