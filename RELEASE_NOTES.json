@@ -1,0 +1,41 @@
+{
+  "app": "planner-2027",
+  "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
+  "entries": [
+    {
+      "version": "0.8.1",
+      "date": "2026-12-02",
+      "title": "Mas malinis na Backup page",
+      "type": "improved",
+      "bullets": [
+        "Kapag walang Google Drive na naka-setup sa kopya mo, hindi na lalabas ang 'Sign in with Google' na walang silbi — Export/Import file ang malinaw na backup mo",
+        "Ang getting-started checklist ay nagmumungkahi na ng backup export sa halip na Drive kapag ganoon ang kopya mo"
+      ],
+      "published": false
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-12-02",
+      "title": "Buong litrato, mas maayos na Back",
+      "type": "improved",
+      "bullets": [
+        "Buo na ang mga litrato sa Photo wall — hindi na putol, at i-tap para makita nang malaki",
+        "Ang Back button ay nagsasara muna ng bukas na page bago lumabas sa app",
+        "Ang update bell ay lumilitaw na lang kapag may bago; may paalala na rin kapag matagal ka nang walang backup"
+      ],
+      "published": false
+    },
+    {
+      "version": "0.7.0",
+      "date": "2026-12-01",
+      "title": "May 'What's New' na sa loob ng app",
+      "type": "new",
+      "bullets": [
+        "Makikita mo na dito mismo ang mga update at anunsyo",
+        "Walang nagbago sa planner mo — dagdag lang ito",
+        "Gumagana kahit offline (huling kopya ang ipapakita)"
+      ],
+      "published": false
+    }
+  ]
+}

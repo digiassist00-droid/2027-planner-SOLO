@@ -1,0 +1,2 @@
+// Cloudflare deploy settings (static assets). Name matches the existing worker.
+{ "name": "digital-planner", "compatibility_date": "2026-01-01", "assets": { "directory": "." } }

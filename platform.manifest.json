@@ -1,0 +1,15 @@
+{
+  "app_id": "planner-2027",
+  "name": "The 2027 Planner",
+  "version": "0.8.1",
+  "integration_level": "L1",
+  "stack": "Single-file PWA (index.html, no build) + whatsnew.js overlay + Supabase (Auth, Postgres, Storage)",
+  "config": { "file": "config.js", "values": ["googleClientId", "supabaseUrl", "supabaseAnonKey", "contactEmail"] },
+  "tables_used": ["docs", "entitlements", "release_notes (read, published)", "announcements (read, published)"],
+  "functions_used": ["push_doc", "delete_my_cloud_data", "delete_my_account"],
+  "events": { "emits": [], "consumes": ["release.published", "announcement.published (via published rows)"] },
+  "roles": { "user": "own data only; admin can never read planner contents" },
+  "feature_flags_used": [],
+  "health_url": "/health.json",
+  "release_notes_source": "database table release_notes (app_id = planner-2027), shown automatically by whatsnew.js"
+}
