@@ -1,7 +1,7 @@
 /* 2027 Planner service worker: network first so a new GitHub/Cloudflare upload shows up on the next open; cache is the offline fallback.
    Pages are always cached under "./" and stored as clean (non-redirected) responses, because browsers refuse a redirected response for a page load
    (Cloudflare redirects /index.html to /). */
-const V = 'planner-2027-0.11.0';
+const V = 'planner-2027-0.12.0';
 const FILES = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './config.js', './whatsnew.js'];
 const ROOT = () => new Request(new URL('./', self.location).href);
 const clean = r => (r && r.redirected) ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : Promise.resolve(r);

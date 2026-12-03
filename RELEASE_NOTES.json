@@ -3,6 +3,17 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.12.0",
+      "date": "2026-12-02",
+      "title": "More reliable free trial",
+      "type": "fixed",
+      "bullets": [
+        "Backing up to Google Drive or to an export file now also protects your trial status, so it stays accurate even if you move to a new browser or device",
+        "No change to your data, your backups, or how Export/Import/Drive backup work — this only makes the trial timer itself more reliable"
+      ],
+      "published": false
+    },
+    {
       "version": "0.11.0",
       "date": "2026-12-02",
       "title": "Free 3-day trial, then sign in",

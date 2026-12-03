@@ -1690,7 +1690,7 @@ async function exportFile(withPhotos) {
   try {
     toast('Preparing your file...');
     const c = cleanState(S); if (withPhotos && IMG.ok) await inlineImgs(c); else if (!withPhotos) { /* refs stay, photos left out */ }
-    const b = new Blob([JSON.stringify({ app: 'planner-2027', exported: new Date().toISOString(), photos: !!withPhotos, data: c })], { type: 'application/json' });
+    const b = new Blob([JSON.stringify({ app: 'planner-2027', exported: new Date().toISOString(), photos: !!withPhotos, data: c, trial: { t0: trialT0() } })], { type: 'application/json' });
     const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = `planner-${YEAR}-backup${withPhotos ? '' : '-no-photos'}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
     S.settings.lastExport = Date.now(); persist(); toast('Backup file saved');
   } catch (e) { toast('Could not make the file'); }
@@ -2880,7 +2880,7 @@ async function driveBackup(quiet) {
   try {
     store.set(KEY, JSON.stringify(S));
     const files = await driveList(), by = n => files.find(f => f.name === n);
-    const body = JSON.stringify({ app: 'planner-2027', savedAt: new Date().toISOString(), data: cleanState(S) });
+    const body = JSON.stringify({ app: 'planner-2027', savedAt: new Date().toISOString(), data: cleanState(S), trial: { t0: trialT0() } });
     await driveUpload(DNAME, 'application/json', body, by(DNAME)?.id);
     const sn = `snap-${todayKey()}.json`, made = !by(sn);
     if (made) await driveUpload(sn, 'application/json', body);
@@ -2902,6 +2902,7 @@ async function driveRestore(fid) {
     if (!f) { toast('No backup found in your Drive yet'); return; }
     const j = await (await dfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json();
     if (!j.data) throw new Error('That backup file is not readable');
+    trialAdoptT0(j.trial && j.trial.t0);
     if (IMG.ok) {
       let k = 0;
       for (const id of refsOf(JSON.stringify(j.data))) {
@@ -6386,7 +6387,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.vsfiles) vsFiles(e.target);
   if (e.target.id === 'impf') {
     const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = async () => { try { const j = JSON.parse(r.result); await restoreState(j.data || j, 'import'); toast('Backup file imported'); } catch (er) { toast('That file could not be read'); } };
+    r.onload = async () => { try { const j = JSON.parse(r.result); trialAdoptT0(j.trial && j.trial.t0); await restoreState(j.data || j, 'import'); toast('Backup file imported'); } catch (er) { toast('That file could not be read'); } };
     r.readAsText(f);
   }
 });
@@ -6643,6 +6644,33 @@ if (gateOn()) (() => {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) gateApply(); });
 })();
+
+/* ---------- trial-clock travels with the data (v0.12.0) ----------
+   Butas na natagpuan: ang petsa ng pagsisimula ng 3-araw na subok (dp.gate.t0
+   sa MAIN, dp.solo.t0 sa Solo) ay nasa device lang — kaya pag na-clear ang site
+   data (o ibang browser/device) BAGO i-restore ang isang Drive backup o
+   Export file, nagsisimula ulit ng bago, 3-araw na subok, PERO balik na ang
+   datos nila (kasi hiwalay ang backup sa device clock). Ang ayos: isinasama na
+   ngayon ang t0 sa loob mismo ng backup/export, at pag nag-restore/import,
+   kinukuha ang MAS MATANDANG petsa (totoong simula, hindi yung bago) — kaya
+   hindi na mauulit ang subok sa bawat reset+restore. Tapat na tala: client-side
+   pa rin ito (puwede pa ring i-edit ng isang programmer ang file bago i-import),
+   pero sarado na ang madaling reset+restore na ginagawa ng karaniwang user. */
+function trialT0() {
+  try {
+    if (window.PLANNER_SOLO && !sbOn()) { if (typeof soloDaysLeft === 'function') soloDaysLeft(); return +(store.get('dp.solo.t0') || 0); }
+    return (typeof gateT0 === 'function') ? gateT0() : 0;
+  } catch (e) { return 0; }
+}
+function trialAdoptT0(importedT0) {
+  try {
+    const t = +importedT0 || 0; if (!t) return;
+    const key = (window.PLANNER_SOLO && !sbOn()) ? 'dp.solo.t0' : 'dp.gate.t0';
+    const cur = +(store.get(key) || 0) || Date.now();
+    if (t < cur) store.set(key, String(t));
+    if (typeof gateApply === 'function') gateApply();
+  } catch (e) { }
+}
 
 /* ---------- gentle backup reminder (solo / hindi naka-sync na gamit) ---------- */
 setTimeout(() => {
