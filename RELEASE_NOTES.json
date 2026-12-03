@@ -3,6 +3,28 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.13.0",
+      "date": "2026-12-03",
+      "title": "Backup opens once your trial is unlocked",
+      "type": "improved",
+      "bullets": [
+        "Google Drive backup and the Export/Import file backup now open once your free trial is unlocked, instead of during the trial itself",
+        "Nothing is lost by waiting — your planner and photos stay exactly as they are on this device either way"
+      ],
+      "published": false
+    },
+    {
+      "version": "0.12.1",
+      "date": "2026-12-03",
+      "title": "Friendlier email-link messages",
+      "type": "fixed",
+      "bullets": [
+        "Opening a confirmation or password-reset link a second time (or having your email app preview it for you) now shows a calm explanation instead of a raw error",
+        "No change to signing up, signing in, or how your data is kept"
+      ],
+      "published": false
+    },
+    {
       "version": "0.12.0",
       "date": "2026-12-02",
       "title": "More reliable free trial",

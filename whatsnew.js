@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var APP_ID = 'planner-2027';
-  var APP_VERSION = '0.12.0';
+  var APP_VERSION = '0.13.0';
   var CFG = (typeof window !== 'undefined' && window.PLANNER_CONFIG) || {};
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.fetch) return;
   var BASE = String(CFG.supabaseUrl).replace(/\/+$/, '');

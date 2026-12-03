@@ -1687,6 +1687,7 @@ async function eraseAll() {
 
 /* ---------- export ---------- */
 async function exportFile(withPhotos) {
+  if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); return; }
   try {
     toast('Preparing your file...');
     const c = cleanState(S); if (withPhotos && IMG.ok) await inlineImgs(c); else if (!withPhotos) { /* refs stay, photos left out */ }
@@ -1699,6 +1700,7 @@ async function exportFile(withPhotos) {
 /* ---------- backup reminder ---------- */
 function backupDays() { const last = Math.max(S.settings.lastBackup || 0, S.settings.lastExport || 0); return last ? Math.floor((Date.now() - last) / 864e5) : null; }
 function backupNudge() {
+  if (!backupAllowed()) return '';   // v0.13.0: walang punto ireminder ang backup kung naka-lock pa ito
   const d = backupDays(), logged = Object.keys(S.logs || {}).length;
   if (S.settings.nudgeDay === todayKey()) return '';
   if (d === null ? logged < 3 : d < 14) return '';
@@ -2082,13 +2084,32 @@ async function syDelPhotos(uid) {
 function syHash() {
   try {
     if (FB()) return;
-    if (!sbOn() || !location.hash || location.hash.indexOf('access_token=') < 0) return;
-    const p = new URLSearchParams(location.hash.slice(1)); const at = p.get('access_token'), rt = p.get('refresh_token');
+    if (!sbOn() || !location.hash) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    /* v0.13.0: dati, kung "error=" (hal. otp_expired kapag na-double-open ang
+       link, o na-"preview" muna ito ng mail app bago pindutin ng tao) ang laman
+       ng address, walang ginagawa dito dati kaya natitira itong hilaw at
+       nakakatakot sa address bar. Ngayon, may magalang na paliwanag na. */
+    if (p.get('error')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      showLinkNotice(p.get('error_code') === 'otp_expired');
+      return;
+    }
+    if (location.hash.indexOf('access_token=') < 0) return;
+    const at = p.get('access_token'), rt = p.get('refresh_token');
     if (!at || !rt) return;
     au.set({ at, rt, exp: Date.now() + (+p.get('expires_in') || 3600) * 1000, uid: '', email: '' });
     history.replaceState(null, '', location.pathname + location.search);
     sbReq('GET', '/auth/v1/user').then(r => r.json()).then(u => { const a = au.get(); a.uid = u.id; a.email = u.email; au.set(a); afterSignIn(); if (p.get('type') === 'recovery') showRecover(); }).catch(() => { });
   } catch (e) { }
+}
+function showLinkNotice(expired) {
+  if (document.getElementById('cdlg')) return;
+  const d = document.createElement('div'); d.id = 'cdlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'About that email link');
+  d.innerHTML = `<div class="lkb"><h2>About that link</h2><p class="small mut">${expired
+    ? 'That confirmation or reset link has already been used, or it opened more than once (sometimes your email app opens links on its own to check them). That is normal — it does not mean your account was hacked or your data was taken.'
+    : 'That link did not go through — it may have already been used or it expired.'}</p><p class="small mut">If you were confirming a new account, try signing in below; it is often already confirmed. If you were resetting your password, just request a new reset link.</p><button class="btn" data-a="sydlgx">OK, I’ll try signing in</button></div>`;
+  document.body.appendChild(d);
 }
 function showRecover() {
   if (document.getElementById('cdlg')) return;
@@ -2842,6 +2863,7 @@ function loadGIS() {
   });
 }
 async function driveSignIn() {
+  if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); return; }
   if (!clientId()) { toast('Add your Google Client ID first (see the steps)'); return; }
   try { await loadGIS(); } catch (e) { toast(e.message); return; }
   const tc = google.accounts.oauth2.initTokenClient({
@@ -2876,6 +2898,7 @@ async function driveUpload(name, mime, part, id) {
 }
 const driveDel = id => dfetch(`https://www.googleapis.com/drive/v3/files/${id}`, { method: 'DELETE' });
 async function driveBackup(quiet) {
+  if (!backupAllowed()) { if (!quiet) toast(BACKUP_LOCKED_MSG); return; }
   if (!driveOn() || drive.busy) return; drive.busy = true; setSync('Backing up...', true);
   try {
     store.set(KEY, JSON.stringify(S));
@@ -2896,6 +2919,7 @@ async function driveBackup(quiet) {
   drive.busy = false; syncIdle();
 }
 async function driveRestore(fid) {
+  if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); return; }
   if (!driveOn()) return;
   try {
     const files = await driveList(), f = fid ? files.find(x => x.id === fid) : files.find(x => x.name === DNAME);
@@ -2916,6 +2940,7 @@ async function driveRestore(fid) {
   syncIdle();
 }
 async function driveOlder() {
+  if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); return; }
   if (!driveOn()) return;
   try { ui.drvSnaps = (await driveList()).filter(f => /^snap-/.test(f.name)).sort((x, y) => y.name.localeCompare(x.name)); refreshPid('settingsr'); } catch (e) { toast(e.message); }
 }
@@ -2939,25 +2964,29 @@ function pgSettings() {
   <div class="eyebrow" style="margin-top:12px">Model</div><input class="plain" data-bind="settings.gemini.model" value="${esc(g.model)}" aria-label="Gemini model">
   <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-a="testkey">Test connection</button><span class="small mut" id="keyres"></span></div>`;
 }
+function backupLockNotice() {
+  const left = gateOn() ? gateDaysLeft() : (SOLO ? soloDaysLeft() : 0);
+  return `<p class="small mut">Opens once your free trial is unlocked${left > 0 ? ' (' + left + (left === 1 ? ' day' : ' days') + ' left on this device — message us any time to activate sooner)' : ' — message us to activate'}. Your planner and photos stay exactly as they are on this device either way; nothing is lost by waiting.</p>`;
+}
 function pgSettingsRight() {
-  const on = driveOn(), cid = clientId();
+  const on = driveOn(), cid = clientId(), bok = backupAllowed();
   /* v0.8.1: walang Google Client ID at walang koneksyon? Itago ang buong
      Google Drive portion - ang Sign-in na walang silbi ay nakakalito lang
      (lalo sa Solo). Babalik ito kapag may client id sa config.js. */
   if (!cid && !on) return `${hdr('Backup', 'Your <em>data</em>', 'Your planner is saved on this device. Export a copy any time, and bring it back with Import.')}
   ${accountSection()}
   <h3 class="st">Your data</h3>
-  <p class="small mut">${S.settings.lastExport ? 'Last backup export: ' + new Date(S.settings.lastExport).toLocaleString() : 'No backup export yet — press Export below to keep a copy safe.'} ${window.PLANNER_SOLO ? 'The app reminds you every ~2 weeks.' : ''}</p>
-  <div class="row"><button class="chip" data-a="export">Export</button><button class="chip" data-a="exportnp">Export without photos</button><button class="chip" data-a="importbtn">Import</button><input type="file" id="impf" accept="application/json" class="hide" aria-label="Import file"></div>
+  ${bok ? `<p class="small mut">${S.settings.lastExport ? 'Last backup export: ' + new Date(S.settings.lastExport).toLocaleString() : 'No backup export yet — press Export below to keep a copy safe.'} ${window.PLANNER_SOLO ? 'The app reminds you every ~2 weeks.' : ''}</p>
+  <div class="row"><button class="chip" data-a="export">Export</button><button class="chip" data-a="exportnp">Export without photos</button><button class="chip" data-a="importbtn">Import</button><input type="file" id="impf" accept="application/json" class="hide" aria-label="Import file"></div>` : backupLockNotice()}
   <div class="row" style="margin-top:10px"><button class="chip" data-a="sample">Load examples</button><button class="chip" data-a="clearex">Remove examples</button></div>
   <div class="row" style="margin-top:10px"><button class="chip danger" data-a="reset">Erase everything</button></div>
   ${storageSection()}`;
   return `${hdr('Backup', 'Google <em>Drive</em>', 'Your planner is saved on this device. Sign in to keep a private copy in your own Drive.')}
-  <div class="card"><div class="row sp"><div><b style="font-weight:500">${on ? 'Connected' : 'Not connected'}</b><div class="small mut">${S.settings.lastBackup ? 'Last backup ' + new Date(S.settings.lastBackup).toLocaleString() : 'No backup yet'}</div></div>${on ? `<button class="btn sm ghost" data-a="gout">Sign out</button>` : `<button class="btn sm" data-a="gsign">Sign in with Google</button>`}</div>
-  ${on ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-a="gbackup">Back up now</button><button class="btn sm ghost" data-a="grestore">Restore from Drive</button><button class="btn sm ghost" data-a="goldlist">Older backups</button></div>${(ui.drvSnaps || []).length ? `<div style="margin-top:10px">${ui.drvSnaps.map(f => `<div class="row sp snr"><span class="small">${esc(f.name.replace(/^snap-|\.json$/g, ""))}</span><button class="chip" data-a="grestoreold" data-id="${f.id}">Restore</button></div>`).join("")}</div>` : ""}${sw('settings.autoBackup', 'Back up automatically after changes', S.settings.autoBackup)}` : ''}</div>
+  <div class="card">${bok ? `<div class="row sp"><div><b style="font-weight:500">${on ? 'Connected' : 'Not connected'}</b><div class="small mut">${S.settings.lastBackup ? 'Last backup ' + new Date(S.settings.lastBackup).toLocaleString() : 'No backup yet'}</div></div>${on ? `<button class="btn sm ghost" data-a="gout">Sign out</button>` : `<button class="btn sm" data-a="gsign">Sign in with Google</button>`}</div>
+  ${on ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-a="gbackup">Back up now</button><button class="btn sm ghost" data-a="grestore">Restore from Drive</button><button class="btn sm ghost" data-a="goldlist">Older backups</button></div>${(ui.drvSnaps || []).length ? `<div style="margin-top:10px">${ui.drvSnaps.map(f => `<div class="row sp snr"><span class="small">${esc(f.name.replace(/^snap-|\.json$/g, ""))}</span><button class="chip" data-a="grestoreold" data-id="${f.id}">Restore</button></div>`).join("")}</div>` : ""}${sw('settings.autoBackup', 'Back up automatically after changes', S.settings.autoBackup)}` : ''}` : `<b style="font-weight:500">Not yet available</b>${backupLockNotice()}`}</div>
   ${accountSection()}
   <h3 class="st">Your data</h3>
-  <div class="row"><button class="chip" data-a="export">Export</button><button class="chip" data-a="exportnp">Export without photos</button><button class="chip" data-a="importbtn">Import</button><input type="file" id="impf" accept="application/json" class="hide" aria-label="Import file"></div>
+  ${bok ? `<div class="row"><button class="chip" data-a="export">Export</button><button class="chip" data-a="exportnp">Export without photos</button><button class="chip" data-a="importbtn">Import</button><input type="file" id="impf" accept="application/json" class="hide" aria-label="Import file"></div>` : backupLockNotice()}
   <div class="row" style="margin-top:10px"><button class="chip" data-a="sample">Load examples</button><button class="chip" data-a="clearex">Remove examples</button></div>
   <div class="row" style="margin-top:10px"><button class="chip danger" data-a="reset">Erase everything</button></div>
   ${storageSection()}
@@ -6336,7 +6365,7 @@ document.addEventListener('click', e => {
     case 'gout': { try { google.accounts.oauth2.revoke(drive.token); } catch (e) { } drive.token = ''; syncIdle(); refreshPid('settingsr'); break; }
     case 'gbackup': driveBackup(false); break;
     case 'grestore': confirmTap(t, 'Tap again to replace this device', driveRestore); break;
-    case 'importbtn': $('#impf').click(); break;
+    case 'importbtn': if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); break; } $('#impf').click(); break;
     case 'reset': confirmTap(t, 'Tap again to erase all', () => { eraseAll().then(() => toast('Planner erased. A recovery copy stays in Settings for a while.')); }); break;
   }
 });
@@ -6386,6 +6415,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.photo) onPhoto(e.target);
   if (e.target.dataset && e.target.dataset.vsfiles) vsFiles(e.target);
   if (e.target.id === 'impf') {
+    if (!backupAllowed()) { toast(BACKUP_LOCKED_MSG); e.target.value = ''; return; }
     const f = e.target.files[0]; if (!f) return; const r = new FileReader();
     r.onload = async () => { try { const j = JSON.parse(r.result); trialAdoptT0(j.trial && j.trial.t0); await restoreState(j.data || j, 'import'); toast('Backup file imported'); } catch (er) { toast('That file could not be read'); } };
     r.readAsText(f);
@@ -6487,6 +6517,12 @@ async function soloUnlocked() {
   if (!saved) return false;
   try { return saved === await soloCode(soloDev()); } catch (e) { return false; }
 }
+/* v0.13.0: cached (synchronous-readable) version of soloUnlocked(), since
+   backupAllowed() below is called from plain render functions that cannot
+   await. null = not checked yet (treated as "not allowed" so we fail safe,
+   never fail open), true/false once soloRefreshOk() has actually run. */
+let SOLO_OK = null;
+async function soloRefreshOk() { SOLO_OK = SOLO ? await soloUnlocked() : true; try { refreshPid('settingsr'); } catch (e) { } return SOLO_OK; }
 function soloDaysLeft() {
   let t0 = +(store.get('dp.solo.t0') || 0);
   if (!t0) { t0 = Date.now(); store.set('dp.solo.t0', String(t0)); }
@@ -6509,10 +6545,11 @@ function soloLockShow() {
   document.getElementById('slkb').addEventListener('click', async () => {
     const v = String(document.getElementById('slki').value || '').trim().toUpperCase();
     const want = await soloCode(dev);
-    if (v && v === want) { store.set('dp.solo.ok', v); d.remove(); toast('Salamat sa pagbili! Maligayang pagpaplano. 🎉'); }
+    if (v && v === want) { store.set('dp.solo.ok', v); SOLO_OK = true; d.remove(); toast('Salamat sa pagbili! Maligayang pagpaplano. 🎉'); try { refreshPid('settingsr'); } catch (e) { } }
     else document.getElementById('slke').textContent = 'Hindi tama ang code. Paki-check at subukan ulit.';
   });
 }
+if (SOLO) soloRefreshOk();
 if (SOLO && SOLO.trial) (async () => {
   if (await soloUnlocked()) return;
   const left = soloDaysLeft();
@@ -6559,6 +6596,35 @@ function gateOpen() {
   return e === true || e === null;
 }
 function gateContact() { try { return (FB() ? fbCfg().mail : sbCfg().mail) || 'digi.assist00@gmail.com'; } catch (e) { return 'digi.assist00@gmail.com'; } }
+/* ---------- v0.13.0: Drive backup + Export/Import stay closed during the
+   free trial itself, not just after it locks ----------
+   Hiniling ni Micah: mas mabuti raw kung naka-lock din ang Google Drive at
+   ang "Your data" (Export/Import) HABANG nasa loob pa ng 3-araw na libreng
+   subok — bubukas lang ito kapag talagang na-unlock (nagbayad/na-activate).
+   Dati, bukas ito kahit kailan (pati habang tumatakbo pa ang 3 araw), dahil
+   ang gate/lock overlay (#glk, #slk) ay BUMABARA lang sa buong app PAGKATAPOS
+   mag-expire ang 3 araw — habang tumatakbo pa ang subok mismo, wala talagang
+   bumabantay dito dati.
+   Tapat na tala: ito ay IDAGDAG na proteksyon lamang, hindi kapalit ng v0.12.0
+   fix (trial.t0 na sumasama sa backup). Yung v0.12.0 fix ang talagang nagsasara
+   sa butas (reset+restore ay hindi na nagpapabago ng totoong petsa ng subok).
+   Ang bagong ito ay karagdagang linya ng proteksyon: kung wala man talagang
+   paraang gumawa ng backup/export habang unpaid pa, wala ring unang backup na
+   puwedeng i-restore sa unang lugar, at sarado rin ang "i-edit ko na lang ang
+   na-export na file bago i-import" na paraan na nabanggit sa v0.12.0 bilang
+   honest limitation. Client-side pa rin ito kaya hindi ito pampigil sa isang
+   taong marunong mag-edit ng localStorage mismo — pero hindi naman karaniwang
+   user ang ganoon.
+   gateOn() kasi == paid MAIN edition (Supabase); SOLO == ang Solo build.
+   Kung wala ni isa (walang cloud config, o Sariling Cloud/Firebase na laging
+   aktibo), WALANG lock dito — laging bukas, dahil wala namang 3-day trial na
+   ipoprotektahan doon. */
+function backupAllowed() {
+  if (gateOn()) return gateEntActive() === true;
+  if (SOLO) return SOLO_OK === true;
+  return true;
+}
+const BACKUP_LOCKED_MSG = 'Backup and export open once your free trial is unlocked. Your planner stays safe on this device either way.';
 function gateApply() {
   if (gateOpen()) { const d = document.getElementById('glk'); if (d) { d.remove(); toast('Salamat! Bukas na ulit ang planner mo. 🎉'); } return; }
   gateLockShow();
