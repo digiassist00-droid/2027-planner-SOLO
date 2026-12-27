@@ -5198,7 +5198,7 @@ function gvAction(a, D, t) {
   return false;
 }
 
-Object.defineProperty(TABNAME, 'gvma', { enumerable: true, configurable: true, get: () => 'GVM' + (S && S.settings && S.settings.affirm ? 'A' : '') });
+Object.defineProperty(TABNAME, 'gvma', { enumerable: true, configurable: true, get: () => 'GV' + (S && S.settings && S.settings.manifest ? 'M' : '') + (S && S.settings && S.settings.affirm ? 'A' : '') });
 const isLastDay = k => { const d = parseD(k), n = new Date(d); n.setDate(n.getDate() + 1); return n.getMonth() !== d.getMonth(); };
 function reviewBar() {
   const t = todayKey(), R = S.settings.rem && S.settings.rem.more; if (!R || !t.startsWith(String(YEAR)) || new Date().getFullYear() !== YEAR) return '';
