@@ -2345,7 +2345,7 @@ function accountSection() {
   ${FB() ? (() => { const u = fbUsage(), cap = 1073741824, pc = Math.min(100, Math.round(u / cap * 100)); const tone = pc >= 80 ? 'bad' : pc >= 60 ? 'warn' : ''; return `
   <div class="row sp" style="margin-top:12px"><span class="small">Laman ng sarili mong cloud database</span><b>${fmtMB(u)} <span class="mut" style="font-weight:400">of 1 GB free</span></b></div>
   <div class="sgbar ${tone}" role="img" aria-label="${pc}% used"><i style="width:${Math.max(2, pc)}%"></i></div>
-  <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync). Eksaktong bilang: <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase console</a> \u2192 Realtime Database \u2192 Usage.</p>`; })() : ''}
+  <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync).</p>`; })() : ''}
   ${ent && !ent.active ? `<p class="small" style="margin-top:8px">${ent.plan === 'beta' ? 'The free trial has ended.' : 'Your plan is not active.'} Your planner and photos on this device are untouched. ${c.mail ? 'To keep syncing, email <a href="mailto:' + esc(c.mail) + '">' + esc(c.mail) + '</a>.' : ''}</p>` : ''}</div>
   <div class="row sp" style="margin-top:12px"><span class="small">Sync photos too <span class="mut">(uses your cloud storage)</span></span><button class="chip ${s.photos ? 'on' : ''}" data-a="syphotos" aria-pressed="${s.photos}">${s.photos ? 'On' : 'Off'}</button></div>
   <p class="small mut" style="margin-top:8px">Your whole planner is saved as one copy. If two devices change it at the same time, you choose which one to keep and the other is saved under Recover. The lock, your Gemini key and reminders stay on each device.</p>
@@ -2690,7 +2690,7 @@ ${aiContext()}`;
 }
 async function geminiOnce(model, history, sysOverride) {
   const g = S.settings.gemini; const E = (m, retry) => { const e = new Error(m); e.retry = !!retry; return e; };
-  let res; const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 30000);
+  let res; const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 15000);
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': g.key.trim() },
@@ -6263,7 +6263,10 @@ function tabTo(sec) {
   go(id);
 }
 function rebuildPages(keep) {
-  const id = keep || PAGES[cur]?.id; buildPages(); const i = idxOf(id); cur = spreadOf(i < 0 ? 0 : i); if (isOpen) renderSpread(true);
+  const id = keep || PAGES[cur]?.id;
+  const scL = pgL()?.querySelector('.pg-inner')?.scrollTop || 0, scR = pgR()?.querySelector('.pg-inner')?.scrollTop || 0;
+  buildPages(); const i = idxOf(id); cur = spreadOf(i < 0 ? 0 : i);
+  if (isOpen) { renderSpread(true); const nL = pgL()?.querySelector('.pg-inner'), nR = pgR()?.querySelector('.pg-inner'); if (nL) nL.scrollTop = scL; if (nR) nR.scrollTop = scR; }
 }
 
 /* ============ open / close ============ */
