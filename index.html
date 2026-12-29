@@ -344,7 +344,8 @@ a{color:var(--accent)}
 .fld{border:1px solid var(--rule2);border-radius:3px;padding:8px 10px;background:var(--card2);font-family:var(--ui);font-style:normal;font-size:14px;width:100%;min-width:0}
 .fld:focus{border-color:var(--accent);background:var(--card2)}
 select.fld{appearance:auto}
-.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px}
+.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px;margin-bottom:10px}
+.mf+button,.mf+.btn{margin-top:10px}
 .pf{display:flex;flex-direction:column;gap:4px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--goldd);font-weight:500}
 .mrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
 .mrow .dt{width:40px;text-align:center;flex:none;font-family:var(--disp);line-height:1}
@@ -660,11 +661,11 @@ body[data-motion=off] *,body[data-motion=off] *::before,body[data-motion=off] *:
 
 /* ============ bookmark menu (phone and tablet) ============ */
 .single #tabs{z-index:16}
-.rib{position:absolute;top:58px;right:0;pointer-events:auto;border:0;background:var(--tc);color:#fff;width:26px;min-height:92px;padding:12px 0;border-radius:9px 0 0 9px;writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;box-shadow:-3px 3px 10px rgba(0,0,0,.28);text-shadow:0 1px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .3s var(--ease),width .3s var(--ease)}
+.rib{position:absolute;top:14px;right:0;pointer-events:auto;border:0;background:var(--tc);opacity:.78;color:#fff;width:26px;min-height:92px;padding:12px 0;border-radius:9px 0 0 9px;writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;box-shadow:-3px 3px 10px rgba(0,0,0,.28);text-shadow:0 1px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .3s var(--ease),width .3s var(--ease),opacity .2s}
 .rib::before{content:"";width:9px;height:14px;background:rgba(255,255,255,.85);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);flex:none;writing-mode:horizontal-tb}
-.rib:hover{width:32px}
+.rib:hover{width:32px;opacity:1}
 .rib:active{transform:translateX(-2px)}
-.rib:focus-visible{outline:2px solid var(--foil2);outline-offset:2px}
+.rib:focus-visible{outline:2px solid var(--foil2);outline-offset:2px;opacity:1}
 .bmb{position:absolute;inset:0;pointer-events:auto;background:linear-gradient(270deg,rgba(10,12,20,.5),rgba(10,12,20,.15));z-index:31;animation:shfade .25s ease both;border:0}
 .bm{position:absolute;top:46px;right:0;width:min(190px,calc(100% - 40px));z-index:32;display:flex;flex-direction:column;pointer-events:auto;max-height:calc(100% - 60px);overflow-y:auto;overscroll-behavior:contain;padding:10px 0 8px 16px;background:var(--paper);border-radius:12px 0 0 12px;box-shadow:-8px 6px 24px rgba(0,0,0,.32),inset 2px 0 0 var(--foil2,#c9a34a);scrollbar-width:none;animation:bmin .3s var(--ease) both}
 .bm::-webkit-scrollbar{display:none}
@@ -2688,6 +2689,30 @@ ${AI_LIFE_SHAPES}
 You can also edit existing things (taskedit, taskdone, tick, goalentry, prayerup, note with append). Match existing items by words from their text. Resolve relative dates like "yesterday" using today's date in the data. Planner data:
 ${aiContext()}`;
 }
+/* Gemini sometimes emits a raw newline/tab/CR inside a JSON string value instead of an escaped \n — invalid JSON, so it fails to parse. Repair those control chars when they are inside a quoted string, then retry. */
+function repairJsonControlChars(s) {
+  let out = '', inStr = false, esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (esc) { out += c; esc = false; continue; }
+      if (c === '\\') { out += c; esc = true; continue; }
+      if (c === '"') { inStr = false; out += c; continue; }
+      if (c === '\n') { out += '\\n'; continue; }
+      if (c === '\r') { continue; }
+      if (c === '\t') { out += '\\t'; continue; }
+      out += c; continue;
+    }
+    if (c === '"') { inStr = true; out += c; continue; }
+    out += c;
+  }
+  return out;
+}
+function extractReplyField(s) {
+  const m = s.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)"/);
+  if (!m) return null;
+  try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return null; }
+}
 async function geminiOnce(model, history, sysOverride) {
   const g = S.settings.gemini; const E = (m, retry) => { const e = new Error(m); e.retry = !!retry; return e; };
   let res; const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 15000);
@@ -2709,8 +2734,16 @@ async function geminiOnce(model, history, sysOverride) {
   }
   const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
   if (!txt) throw E('Gemini returned nothing. Try rephrasing.', true);
-  try { const o = JSON.parse(txt.replace(/^```json\s*|```$/g, '').trim()); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
-  catch (e) { return { reply: txt, actions: [] }; }
+  const cleaned = txt.replace(/^```json\s*|```$/g, '').trim();
+  try { const o = JSON.parse(cleaned); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
+  catch (e) {
+    try { const o = JSON.parse(repairJsonControlChars(cleaned)); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
+    catch (e2) {
+      const rep = extractReplyField(cleaned) ?? extractReplyField(repairJsonControlChars(cleaned));
+      if (rep !== null) return { reply: rep, actions: [] };
+      return { reply: txt, actions: [] };
+    }
+  }
 }
 /* If the chosen model is busy, rate-limited or missing, try the next one so the AI keeps working */
 const GEM_FALLBACK = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
@@ -3951,7 +3984,7 @@ function pgPrayerR() {
   const s = pstat(p.status), k = todayKey();
   return `${hdr('Prayer details', 'Update and <em>remark</em>', '')}
   <div class="eyebrow">Prayer</div><textarea rows="2" data-bind="prayers.${i}.t" aria-label="Prayer text">${esc(p.t)}</textarea>
-  <div class="row" style="gap:10px;margin-top:6px"><div style="flex:1"><div class="eyebrow">For</div><input data-bind="prayers.${i}.who" value="${esc(p.who || '')}" placeholder="Whom or what" aria-label="For whom" style="font-size:15px"></div><div><div class="eyebrow">Started</div><input type="date" data-bind="prayers.${i}.start" value="${esc(p.start || '')}" aria-label="Started" style="width:auto;font-size:14px"></div></div>
+  <div class="row wrow" style="gap:10px;margin-top:6px"><div style="flex:1;min-width:150px"><div class="eyebrow">For</div><input data-bind="prayers.${i}.who" value="${esc(p.who || '')}" placeholder="Whom or what" aria-label="For whom" style="font-size:15px;width:100%"></div><div><div class="eyebrow">Started</div><input type="date" data-bind="prayers.${i}.start" value="${esc(p.start || '')}" aria-label="Started" style="width:auto;font-size:14px"></div></div>
   <h3 class="st">Status</h3>
   <div class="chips">${PSTAT.map(x => `<button class="chip ${p.status === x[0] ? 'on' : ''}" style="--tcol:${x[2]}" data-a="prstat" data-id="${p.id}" data-v="${x[0]}" aria-pressed="${p.status === x[0]}">${x[1]}</button>`).join('')}</div>
   ${p.answeredOn ? `<p class="small mut" style="margin:6px 0 0">${s[1]} on ${fmtLong(p.answeredOn)}</p>` : ''}
@@ -4011,7 +4044,7 @@ function pgGT() {
   <div class="gnew"><div class="eyebrow">New goal</div>
   <input id="gt-t" placeholder="Save for emergency fund, Read 12 books..." data-enter="gt-add" aria-label="Goal title">
   <div class="row" style="gap:8px;margin-top:6px"><select id="gt-cat" aria-label="Category">${S.goalCats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="gt-kind" aria-label="Type">${GKIND.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
-  <div class="row" style="gap:8px;margin-top:6px"><input id="gt-target" type="number" inputmode="decimal" min="0" placeholder="Target" aria-label="Target" style="flex:1;font-size:16px"><input id="gt-unit" placeholder="Unit (books, km)" aria-label="Unit" style="flex:1;font-size:16px"><input id="gt-due" type="date" min="${YEAR}-01-01" aria-label="Due date" style="flex:1;font-size:14px"></div>
+  <div class="row" style="gap:8px;margin-top:6px"><input id="gt-target" type="number" inputmode="decimal" min="0" placeholder="Target" aria-label="Target" style="flex:1;font-size:16px;min-width:90px"><input id="gt-unit" placeholder="Unit (books, km)" aria-label="Unit" style="flex:1;font-size:16px;min-width:120px"><input id="gt-due" type="date" min="${YEAR}-01-01" aria-label="Due date" style="flex:1;font-size:14px;min-width:120px"></div>
   <div class="row" style="margin-top:8px"><button id="gt-add" class="btn sm" data-a="gtadd">Add goal</button><span class="small mut">Amount and Count use a target. Milestones use a checklist.</span></div></div>
   <div class="chips" style="margin-top:12px"><button class="chip ${f === 'all' ? 'on' : ''}" data-a="gtfilter" data-v="all">All</button>${S.goalCats.map(c => `<button class="chip ${f === c.id ? 'on' : ''}" data-a="gtfilter" data-v="${c.id}">${esc(c.name)}</button>`).join('')}</div>
   ${list.map(gCard).join('') || '<p class="note">No goals yet. Add one above.</p>'}`;
@@ -4026,7 +4059,7 @@ function pgGTR() {
   <div class="stat3" style="margin-top:12px"><div class="stat"><b style="font-size:22px;padding-top:6px">${gFmt(g, cur)}</b><span>So far</span></div><div class="stat"><b style="font-size:22px;padding-top:6px">${gFmt(g, Math.max(0, tgt - cur))}</b><span>Remaining</span></div><div class="stat"><b>${p.left != null && p.left >= 0 ? p.left : '-'}</b><span>Days left</span></div></div>
   <p class="gpace ${p.cls}">${p.txt}${need ? ' · ' + need : ''}</p>
   ${g.kind === 'steps' ? `<h3 class="st">Milestones<small>${cur}/${tgt}</small></h3>${(g.steps || []).map((s, j) => `<div class="li ${s.done ? 'done' : ''}"><label class="ck"><input type="checkbox" data-bind="goalTrk.${i}.steps.${j}.done" data-refresh="1" ${s.done ? 'checked' : ''} aria-label="Done"><span></span></label><input class="ln" data-bind="goalTrk.${i}.steps.${j}.t" value="${esc(s.t)}" aria-label="Step"><button class="x" data-a="gtstepdel" data-i="${j}" aria-label="Delete step">${ICON.x}</button></div>`).join('')}<div class="addr"><input id="gt-step" placeholder="Add a milestone" data-enter="gt-stepb" aria-label="Milestone"><button id="gt-stepb" class="iconbtn" data-a="gtstep" aria-label="Add">${ICON.plus}</button></div>` : `<h3 class="st">${g.kind === 'pct' ? 'Update progress' : 'Log progress'}</h3>
-  <div class="row" style="gap:8px"><input id="gt-ld" type="date" value="${todayKey()}" min="${YEAR}-01-01" aria-label="Date" style="flex:1.2;font-size:14px"><input id="gt-lv" type="number" inputmode="decimal" placeholder="${g.kind === 'pct' ? 'Now at %' : g.kind === 'amount' ? 'Amount added' : 'Amount'}" aria-label="Value" style="flex:1;font-size:16px"></div>
+  <div class="row" style="gap:8px"><input id="gt-ld" type="date" value="${todayKey()}" min="${YEAR}-01-01" aria-label="Date" style="flex:1.2;font-size:14px;min-width:130px"><input id="gt-lv" type="number" inputmode="decimal" placeholder="${g.kind === 'pct' ? 'Now at %' : g.kind === 'amount' ? 'Amount added' : 'Amount'}" aria-label="Value" style="flex:1;font-size:16px;min-width:110px"></div>
   <div class="addr"><input id="gt-ln" placeholder="Note (optional)" data-enter="gt-lb" aria-label="Note" style="font-size:16px"><button id="gt-lb" class="iconbtn" data-a="gtlog" aria-label="Add entry">${ICON.plus}</button></div>
   ${logs.map(l => `<div class="li upd"><span class="tkt">${fmtShort(l.date)}</span><span class="ln" style="flex:1;padding:6px 0"><b style="font-family:var(--disp);font-size:19px">${g.kind === 'pct' ? l.v + '%' : '+' + gFmt(g, l.v)}</b>${l.note ? ` <span class="mut small">${esc(l.note)}</span>` : ''}</span><button class="x" data-a="gtlogdel" data-i="${l.j}" aria-label="Delete entry">${ICON.x}</button></div>`).join('') || '<p class="small mut">No entries yet.</p>'}`}
   <h3 class="st">Edit</h3>
@@ -4888,11 +4921,14 @@ function pgChalR() {
 
 /* ---------- log shortcut ---------- */
 function chLogBlock(date) {
-  const rows = chActive().filter(o => o.c.start <= date && (!chEnd(o.c) || date <= chEnd(o.c)) && (o.c.kind === 'daily' || o.c.kind === 'num'));
-  if (!rows.length) return '';
+  const act = chActive().filter(o => o.c.start <= date && (!chEnd(o.c) || date <= chEnd(o.c)));
+  if (!act.length) return '';
+  const rows = act.filter(o => o.c.kind === 'daily' || o.c.kind === 'num');
+  const other = act.filter(o => o.c.kind === 'count' || o.c.kind === 'sum');
   return `<h3 class="st">Challenges</h3>${rows.map(({ c, i }) => c.kind === 'daily'
     ? `<div class="chlg"><b>${esc(c.name)}</b>${chItems(c).map((x, k) => `<label class="li" style="cursor:pointer"><span class="ck"><input type="checkbox" data-a="chtick" data-i="${i}" data-d="${date}" data-k="${k}" ${((c.logs[date] || {})[k]) ? 'checked' : ''}><span></span></span><span class="lnx">${esc(x)}</span></label>`).join('')}</div>`
-    : `<div class="chlg"><b>${esc(c.name)}</b><div class="row"><input type="number" inputmode="decimal" class="fld" data-change="chnum" data-i="${i}" data-d="${date}" value="${c.logs[date] ?? ''}" placeholder="Goal ${c.goalDay}" style="max-width:130px" aria-label="${esc(c.name)} amount"><span class="small mut">${esc(c.unit)}</span></div></div>`).join('')}`;
+    : `<div class="chlg"><b>${esc(c.name)}</b><div class="row"><input type="number" inputmode="decimal" class="fld" data-change="chnum" data-i="${i}" data-d="${date}" value="${c.logs[date] ?? ''}" placeholder="Goal ${c.goalDay}" style="max-width:130px" aria-label="${esc(c.name)} amount"><span class="small mut">${esc(c.unit)}</span></div></div>`).join('')}
+  ${other.map(o => chRow(o)).join('')}`;
 }
 function chPendBar() {
   const n = chPending().length; if (!n) return '';
