@@ -1647,7 +1647,10 @@ function cleanState(s) {
   if (c.settings.gemini) c.settings.gemini.key = '';
   return c;
 }
-const hasAnyData = () => Object.keys(S.logs || {}).length > 0 || (S.notesList || []).length > 0 || (S.goalTrk || []).length > 0 || ((S.money || {}).expenses || []).length > 0 || Object.keys(S.tasks || {}).length > 2;
+const hasAnyData = () => Object.keys(S.logs || {}).length > 0 || (S.notesList || []).length > 0 || (S.goalTrk || []).length > 0 || ((S.money || {}).expenses || []).length > 0 || ((S.money || {}).income || []).length > 0 || Object.keys(S.tasks || {}).length > 2
+  || (S.habits || []).length > 0 || (S.challenges || []).length > 0 || (S.prayers || []).length > 0 || (S.dates || []).length > 0 || (S.vision || []).length > 0 || (S.affirms || []).length > 0 || (S.manifest || []).length > 0 || (S.values || []).length > 0
+  || Object.keys(S.devo || {}).length > 0 || Object.keys(S.jots || {}).length > 0 || Object.keys(S.plan || {}).length > 0 || Object.keys(S.reviews || {}).length > 0 || (S.chat || []).length > 0
+  || !!(S.mission || S.word || S.wordWhy || S.purpose || S.becoming) || Object.values(S.lists || {}).some(a => (a || []).length > 0);
 
 /* ---------- local snapshots (a safety net against your own mistakes) ---------- */
 async function snapSave(label, auto) {
@@ -2167,8 +2170,7 @@ async function syncRun(reason) {
       if (dirty && (s.base > 0 || hasAnyData())) {
         if (!ent.active) { syState('noaccess'); }
         else { const res = await syPush(s.base || 0, payload); if (res === 'conflict') await syConflict(reason); else if (res === 'ok') { await syPhotos('up'); syState('idle'); } }
-      } else { if (ent.active && s.photos) await syPhotos('up'); syState('idle'); }
-      if (!dirty) sy.patch({ last: Date.now() });
+      } else { if (ent.active && s.photos) await syPhotos('up'); if (!dirty) sy.patch({ last: Date.now() }); syState('idle'); }
     } else if (sv > (s.base || 0)) {
       if ((!dirty && s.base > 0) || (!(s.base > 0) && !hasAnyData())) {
         if (reason !== 'manual' && reason !== 'signin' && editing()) { SY.defer = setTimeout(() => syncRun('defer'), 8000); syState('idle'); }
