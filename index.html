@@ -1182,7 +1182,10 @@ button.rg{min-height:36px}
 .entry .pv{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mxg .fld,.mxcat .fld{text-overflow:ellipsis}
 /* row-title fields (task names, event labels, account/card/bill names, notes, etc.) are auto-growing textareas so long text wraps in full instead of being cut off */
-textarea.ln,textarea.mxnm,textarea.note-in{resize:none;overflow:hidden;white-space:pre-wrap;word-break:break-word;display:block}
+/* row-title textareas stay a single tidy line (tap to see/edit the full text, which expands in place) so lists don't get tall and full of blank wrapped space */
+textarea.ln,textarea.mxnm,textarea.note-in{resize:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;word-break:break-word;display:block}
+textarea.ln:not(:focus),textarea.mxnm:not(:focus),textarea.note-in:not(:focus){height:30px!important}
+textarea.ln:focus,textarea.mxnm:focus,textarea.note-in:focus{white-space:pre-wrap;position:relative;z-index:3;background:var(--paper)}
 .li textarea.ln{min-height:30px}
 @media(max-width:460px){.mxb .mxg label,.mxa .mxg label{flex-direction:column;align-items:stretch;padding:3px 6px 2px;gap:0}.mxb .mxg label .fld,.mxa .mxg label .fld{text-align:left;padding:2px 4px;width:100%}}
 .stp{justify-content:safe center;flex-wrap:wrap}
@@ -3712,6 +3715,8 @@ function fitAll(root) { (root || document).querySelectorAll('textarea').forEach(
 document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') fitTA(e.target); });
 /* row-title textareas (.ln/.mxnm/.note-in) act like single-line fields: Enter finishes editing instead of adding a line break */
 document.addEventListener('keydown', e => { const t = e.target; if (t.tagName === 'TEXTAREA' && (t.classList.contains('ln') || t.classList.contains('mxnm') || t.classList.contains('note-in')) && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); t.blur(); } });
+/* tapping a row-title textarea expands it to its full wrapped height; it re-collapses to one line via CSS once it loses focus */
+document.addEventListener('focusin', e => { const t = e.target; if (t.tagName === 'TEXTAREA' && (t.classList.contains('ln') || t.classList.contains('mxnm') || t.classList.contains('note-in'))) fitTA(t); });
 window.addEventListener('resize', () => fitAll());
 function watchTextareas() {
   const st = document.getElementById('stage'); if (!st) return;
