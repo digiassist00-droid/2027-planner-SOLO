@@ -3,6 +3,24 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
+      "version": "0.14.0",
+      "date": "2027-01-02",
+      "title": "Affirmations, Today progress bar, repeating time blocks and more",
+      "type": "improved",
+      "bullets": [
+        "Affirmations now track each one you've said, not just one checkbox for the whole day",
+        "Today page: new progress bar showing what's still left to log today, with settings to choose what it watches",
+        "Today page: Vision board now shows all your items, not just 3",
+        "Time blocks can now repeat daily, on weekdays, or on days you pick — AI can set these up too",
+        "Archive: Morning/Evening devotion labels are now bold, and Grateful For shows as bullets",
+        "Archive: fixed Summarize with AI giving no feedback when there was nothing to summarize",
+        "Prayer list: the Today page now shows a check once all your waiting prayers are prayed for that day",
+        "Added simple text styling: **bold**, //italic// and --underline-- now render in your archived entries",
+        "Word of the year shrinks to fit long words so it no longer gets cut off on phones"
+      ],
+      "published": false
+    },
+    {
       "version": "0.13.0",
       "date": "2026-12-03",
       "title": "Backup opens once your trial is unlocked",

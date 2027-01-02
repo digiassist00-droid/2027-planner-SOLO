@@ -280,6 +280,8 @@ input[type=password],input.plain{font-family:var(--ui);font-style:normal;font-si
 .entry .body{padding:4px 4px 16px 60px;display:flex;flex-direction:column;gap:9px;font-size:14px}
 .entry .body h4{margin:0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--goldd);font-weight:500}
 .entry .body p{margin:2px 0 0;font-family:var(--disp);font-size:18px;line-height:1.35;white-space:pre-wrap}
+.gratul{margin:2px 0 0;padding-left:20px;font-family:var(--disp);font-size:18px;line-height:1.4}
+.gratul li{margin:2px 0}
 .tag{display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:1px solid var(--rule2);padding:2px 10px;font-size:12.5px;background:var(--card2)}
 .tag i{width:7px;height:7px;border-radius:50%;display:block}
 .mgrp{font-family:var(--disp);font-size:22px;font-weight:600;margin:18px 0 2px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--gold)}
@@ -344,8 +346,7 @@ a{color:var(--accent)}
 .fld{border:1px solid var(--rule2);border-radius:3px;padding:8px 10px;background:var(--card2);font-family:var(--ui);font-style:normal;font-size:14px;width:100%;min-width:0}
 .fld:focus{border-color:var(--accent);background:var(--card2)}
 select.fld{appearance:auto}
-.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px;margin-bottom:10px}
-.mf+button,.mf+.btn{margin-top:10px}
+.mf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:8px}
 .pf{display:flex;flex-direction:column;gap:4px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--goldd);font-weight:500}
 .mrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
 .mrow .dt{width:40px;text-align:center;flex:none;font-family:var(--disp);line-height:1}
@@ -661,11 +662,11 @@ body[data-motion=off] *,body[data-motion=off] *::before,body[data-motion=off] *:
 
 /* ============ bookmark menu (phone and tablet) ============ */
 .single #tabs{z-index:16}
-.rib{position:absolute;top:14px;right:0;pointer-events:auto;border:0;background:var(--tc);opacity:.78;color:#fff;width:26px;min-height:92px;padding:12px 0;border-radius:9px 0 0 9px;writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;box-shadow:-3px 3px 10px rgba(0,0,0,.28);text-shadow:0 1px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .3s var(--ease),width .3s var(--ease),opacity .2s}
+.rib{position:absolute;top:58px;right:0;pointer-events:auto;border:0;background:var(--tc);color:#fff;width:26px;min-height:92px;padding:12px 0;border-radius:9px 0 0 9px;writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;box-shadow:-3px 3px 10px rgba(0,0,0,.28);text-shadow:0 1px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .3s var(--ease),width .3s var(--ease)}
 .rib::before{content:"";width:9px;height:14px;background:rgba(255,255,255,.85);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);flex:none;writing-mode:horizontal-tb}
-.rib:hover{width:32px;opacity:1}
+.rib:hover{width:32px}
 .rib:active{transform:translateX(-2px)}
-.rib:focus-visible{outline:2px solid var(--foil2);outline-offset:2px;opacity:1}
+.rib:focus-visible{outline:2px solid var(--foil2);outline-offset:2px}
 .bmb{position:absolute;inset:0;pointer-events:auto;background:linear-gradient(270deg,rgba(10,12,20,.5),rgba(10,12,20,.15));z-index:31;animation:shfade .25s ease both;border:0}
 .bm{position:absolute;top:46px;right:0;width:min(190px,calc(100% - 40px));z-index:32;display:flex;flex-direction:column;pointer-events:auto;max-height:calc(100% - 60px);overflow-y:auto;overscroll-behavior:contain;padding:10px 0 8px 16px;background:var(--paper);border-radius:12px 0 0 12px;box-shadow:-8px 6px 24px rgba(0,0,0,.32),inset 2px 0 0 var(--foil2,#c9a34a);scrollbar-width:none;animation:bmin .3s var(--ease) both}
 .bm::-webkit-scrollbar{display:none}
@@ -1264,6 +1265,7 @@ const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MS = MONTHS.map(m => m.slice(0, 3));
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const RPD = [['Mon', 1], ['Tue', 2], ['Wed', 3], ['Thu', 4], ['Fri', 5], ['Sat', 6], ['Sun', 0]]; /* label, native getDay() index (0=Sun) */
 const dim = m => new Date(YEAR, m + 1, 0).getDate();
 const mkey = m => `${YEAR}-${pad2(m + 1)}`;
 const dkey = (m, d) => `${YEAR}-${pad2(m + 1)}-${pad2(d)}`;
@@ -1647,10 +1649,7 @@ function cleanState(s) {
   if (c.settings.gemini) c.settings.gemini.key = '';
   return c;
 }
-const hasAnyData = () => Object.keys(S.logs || {}).length > 0 || (S.notesList || []).length > 0 || (S.goalTrk || []).length > 0 || ((S.money || {}).expenses || []).length > 0 || ((S.money || {}).income || []).length > 0 || Object.keys(S.tasks || {}).length > 2
-  || (S.habits || []).length > 0 || (S.challenges || []).length > 0 || (S.prayers || []).length > 0 || (S.dates || []).length > 0 || (S.vision || []).length > 0 || (S.affirms || []).length > 0 || (S.manifest || []).length > 0 || (S.values || []).length > 0
-  || Object.keys(S.devo || {}).length > 0 || Object.keys(S.jots || {}).length > 0 || Object.keys(S.plan || {}).length > 0 || Object.keys(S.reviews || {}).length > 0 || (S.chat || []).length > 0
-  || !!(S.mission || S.word || S.wordWhy || S.purpose || S.becoming) || Object.values(S.lists || {}).some(a => (a || []).length > 0);
+const hasAnyData = () => Object.keys(S.logs || {}).length > 0 || (S.notesList || []).length > 0 || (S.goalTrk || []).length > 0 || ((S.money || {}).expenses || []).length > 0 || Object.keys(S.tasks || {}).length > 2;
 
 /* ---------- local snapshots (a safety net against your own mistakes) ---------- */
 async function snapSave(label, auto) {
@@ -2170,7 +2169,8 @@ async function syncRun(reason) {
       if (dirty && (s.base > 0 || hasAnyData())) {
         if (!ent.active) { syState('noaccess'); }
         else { const res = await syPush(s.base || 0, payload); if (res === 'conflict') await syConflict(reason); else if (res === 'ok') { await syPhotos('up'); syState('idle'); } }
-      } else { if (ent.active && s.photos) await syPhotos('up'); if (!dirty) sy.patch({ last: Date.now() }); syState('idle'); }
+      } else { if (ent.active && s.photos) await syPhotos('up'); syState('idle'); }
+      if (!dirty) sy.patch({ last: Date.now() });
     } else if (sv > (s.base || 0)) {
       if ((!dirty && s.base > 0) || (!(s.base > 0) && !hasAnyData())) {
         if (reason !== 'manual' && reason !== 'signin' && editing()) { SY.defer = setTimeout(() => syncRun('defer'), 8000); syState('idle'); }
@@ -2348,7 +2348,7 @@ function accountSection() {
   ${FB() ? (() => { const u = fbUsage(), cap = 1073741824, pc = Math.min(100, Math.round(u / cap * 100)); const tone = pc >= 80 ? 'bad' : pc >= 60 ? 'warn' : ''; return `
   <div class="row sp" style="margin-top:12px"><span class="small">Laman ng sarili mong cloud database</span><b>${fmtMB(u)} <span class="mut" style="font-weight:400">of 1 GB free</span></b></div>
   <div class="sgbar ${tone}" role="img" aria-label="${pc}% used"><i style="width:${Math.max(2, pc)}%"></i></div>
-  <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync).</p>`; })() : ''}
+  <p class="small mut" style="margin:6px 0 0">Tantiya mula sa planner data mo (text + photos na naka-sync). Eksaktong bilang: <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase console</a> \u2192 Realtime Database \u2192 Usage.</p>`; })() : ''}
   ${ent && !ent.active ? `<p class="small" style="margin-top:8px">${ent.plan === 'beta' ? 'The free trial has ended.' : 'Your plan is not active.'} Your planner and photos on this device are untouched. ${c.mail ? 'To keep syncing, email <a href="mailto:' + esc(c.mail) + '">' + esc(c.mail) + '</a>.' : ''}</p>` : ''}</div>
   <div class="row sp" style="margin-top:12px"><span class="small">Sync photos too <span class="mut">(uses your cloud storage)</span></span><button class="chip ${s.photos ? 'on' : ''}" data-a="syphotos" aria-pressed="${s.photos}">${s.photos ? 'On' : 'Off'}</button></div>
   <p class="small mut" style="margin-top:8px">Your whole planner is saved as one copy. If two devices change it at the same time, you choose which one to keep and the other is saved under Recover. The lock, your Gemini key and reminders stay on each device.</p>
@@ -2691,33 +2691,9 @@ ${AI_LIFE_SHAPES}
 You can also edit existing things (taskedit, taskdone, tick, goalentry, prayerup, note with append). Match existing items by words from their text. Resolve relative dates like "yesterday" using today's date in the data. Planner data:
 ${aiContext()}`;
 }
-/* Gemini sometimes emits a raw newline/tab/CR inside a JSON string value instead of an escaped \n — invalid JSON, so it fails to parse. Repair those control chars when they are inside a quoted string, then retry. */
-function repairJsonControlChars(s) {
-  let out = '', inStr = false, esc = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (inStr) {
-      if (esc) { out += c; esc = false; continue; }
-      if (c === '\\') { out += c; esc = true; continue; }
-      if (c === '"') { inStr = false; out += c; continue; }
-      if (c === '\n') { out += '\\n'; continue; }
-      if (c === '\r') { continue; }
-      if (c === '\t') { out += '\\t'; continue; }
-      out += c; continue;
-    }
-    if (c === '"') { inStr = true; out += c; continue; }
-    out += c;
-  }
-  return out;
-}
-function extractReplyField(s) {
-  const m = s.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)"/);
-  if (!m) return null;
-  try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return null; }
-}
 async function geminiOnce(model, history, sysOverride) {
   const g = S.settings.gemini; const E = (m, retry) => { const e = new Error(m); e.retry = !!retry; return e; };
-  let res; const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 15000);
+  let res; const ctl = new AbortController(), tmo = setTimeout(() => ctl.abort(), 30000);
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': g.key.trim() },
@@ -2736,16 +2712,8 @@ async function geminiOnce(model, history, sysOverride) {
   }
   const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
   if (!txt) throw E('Gemini returned nothing. Try rephrasing.', true);
-  const cleaned = txt.replace(/^```json\s*|```$/g, '').trim();
-  try { const o = JSON.parse(cleaned); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
-  catch (e) {
-    try { const o = JSON.parse(repairJsonControlChars(cleaned)); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
-    catch (e2) {
-      const rep = extractReplyField(cleaned) ?? extractReplyField(repairJsonControlChars(cleaned));
-      if (rep !== null) return { reply: rep, actions: [] };
-      return { reply: txt, actions: [] };
-    }
-  }
+  try { const o = JSON.parse(txt.replace(/^```json\s*|```$/g, '').trim()); return { reply: String(o.reply || ''), actions: Array.isArray(o.actions) ? o.actions : [] }; }
+  catch (e) { return { reply: txt, actions: [] }; }
 }
 /* If the chosen model is busy, rate-limited or missing, try the next one so the AI keeps working */
 const GEM_FALLBACK = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
@@ -2754,8 +2722,12 @@ async function gemini(history, sysOverride) {
   for (const m of list) { try { const r = await geminiOnce(m, history, sysOverride); r.model = m; r.first = first; return r; } catch (e) { last = e; if (!e.retry) throw e; } }
   throw new Error(last.message + ' Tried: ' + list.join(', ') + '.');
 }
+/* emphasis markup shared across user text: **bold**, //italic//, --underline-- */
+const emph = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/--(.+?)--/g, '<u>$1</u>').replace(/(^|[^:])\/\/(.+?)\/\//g, '$1<i>$2</i>');
+/* one item per line, typed dashes/bullets stripped, rendered as a real bullet list */
+function bulletLines(s) { const items = String(s || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); return items.length ? `<ul class="gratul">${items.map(x => `<li>${emph(x)}</li>`).join('')}</ul>` : ''; }
 const md = s => {
-  const fmt = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); let out = '', ul = false;
+  const fmt = emph; let out = '', ul = false;
   String(s || '').split('\n').forEach(l => {
     const b = /^\s*[-*] (.*)/.exec(l);
     if (b) { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${fmt(b[1])}</li>`; return; }
@@ -3546,7 +3518,7 @@ const MORE = [
   ['mdevo', 'Morning devotion', 'Time with God before the day starts.', 'Morning devotion', 'faith', t => { const v = S.devo[t] || {}; return !(v.mr || v.mv); }],
   ['edevo', 'Evening devotion', 'Close the day with God.', 'Evening devotion', 'faith', t => { const v = S.devo[t] || {}; return !(v.er || v.ev); }],
   ['pray', 'Prayer list', 'Pray through your list.', 'Prayer time', 'faith', t => S.prayers.some(p => p.status === 'waiting') && !S.prayers.some(p => (p.prayed || []).includes(t))],
-  ['aff', 'Daily affirmation', 'Read and say it out loud.', 'Say your affirmation', 'affirm', t => !S.affLog[t]],
+  ['aff', 'Daily affirmation', 'Read and say it out loud.', 'Say your affirmation', 'affirm', t => !dayAffSaid(t)],
   ['plan', 'Plan my day', 'Set your intention and your top three.', 'Plan your day', '', t => !(S.tasks[t] || []).length && !(S.draft.date === t && S.draft.intention)],
   ['tmr', 'To-do for tomorrow', 'Write tomorrow\'s list so the morning starts easy.', 'Plan tomorrow', '', t => !(S.tasks[addDays(t, 1)] || []).length],
   ['chal', 'Challenge check-in', 'Log today for your active challenges.', 'Challenge check-in', '', () => chOpenToday()],
@@ -3623,6 +3595,9 @@ function pgPrefs() {
   ${sw('settings.manifest', 'Manifesting (desires, scripting, 3-6-9)', S.settings.manifest !== false)}
   ${sw('settings.one35', '1-3-5 task method', S.settings.one35)}
   ${sw('settings.autoCarry', 'Move unfinished tasks to today automatically', S.settings.autoCarry !== false)}
+  <h3 class="st">Today's progress bar</h3>
+  <p class="sub" style="margin-bottom:6px">Tick what you want the progress bar on your Today page to watch.</p>
+  ${TODAY_TRACK_DEFS.filter(d => d.feat()).map(d => sw('settings.todayTrack.' + d.id, d.label, todayTrackOn(d.id))).join('')}
   <p class="note">Full motion adds count-up numbers, the shimmer on the cover and confetti. Balanced keeps the page turns and trims the rest. The Page-turn animation switch turns only the book-style page flip on or off. Off removes all animation, which also helps older phones and battery life. The sound only plays while motion is on.</p>
   <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-a="motiontest">Preview</button></div>`;
 }
@@ -3916,7 +3891,7 @@ function pgLogE() {
   const d = S.draft, date = d.date, nx = nextDay(date), busy = ui.lsBusy, key = aiReady();
   return `${secBar(MOON, 'End of the day')}
   <div class="eyebrow">Highlight of the day</div><input data-draft="highlight" value="${esc(d.highlight)}" placeholder="The one thing worth remembering" aria-label="Highlight">
-  <h3 class="st" style="margin-top:16px">Grateful for</h3><textarea rows="2" data-draft="gratitude" aria-label="Gratitude" placeholder="Small things count">${esc(d.gratitude)}</textarea>
+  <h3 class="st" style="margin-top:16px">Grateful for <small class="mut">one per line</small></h3><textarea rows="3" data-draft="gratitude" aria-label="Gratitude" placeholder="Small things count. One per line shows as bullets.">${esc(d.gratitude)}</textarea>
   <h3 class="st" style="margin-top:16px">Lesson learned</h3>
   <textarea rows="3" data-draft="lesson" aria-label="Lesson learned" placeholder="Write it yourself, or let AI help below">${esc(d.lesson || '')}</textarea>
   <div class="lsai"><input id="ls-topic" placeholder="Topic to learn (optional)" aria-label="Topic to learn" style="font-size:15px"><div class="chips"><button class="chip" data-a="lesson" data-k="from" ${busy ? 'disabled' : ''}>${busy === 'from' ? 'Thinking...' : 'From my day'}</button><button class="chip" data-a="lesson" data-k="word" ${busy ? 'disabled' : ''}>${busy === 'word' ? 'Thinking...' : 'Word of the day'}</button><button class="chip" data-a="lesson" data-k="teach" ${busy ? 'disabled' : ''}>${busy === 'teach' ? 'Thinking...' : 'Teach me'}</button></div>${key ? '' : '<p class="small mut" style="margin:4px 0 0">Add your Gemini key in Settings to use the AI helpers.</p>'}</div>
@@ -3937,7 +3912,7 @@ function archiveBits(date, l) {
   if (l.lesson) o += `<div><h4>Lesson learned</h4><p>${esc(l.lesson)}</p></div>`;
   if (tk.length) o += `<div><h4>Tasks that day</h4><ul class="atk">${tk.map(li).join('')}</ul></div>`;
   if (tm.length) o += `<div><h4>Planned for ${fmtShort(nx)}</h4><ul class="atk">${tm.map(x => `<li>&#9675; ${esc(x.t)}</li>`).join('')}</ul><p class="small mut" style="margin:2px 0 0">These live in ${fmtShort(nx)}'s task list. They are not copied twice.</p></div>`;
-  if (S.settings.faith && dv && (dv.mv || dv.mr || dv.ev || dv.er || dv.pf)) o += `<div><h4>Devotion</h4><p>${[dv.mv && 'Morning: ' + dv.mv.split('\n')[0], dv.mr, dv.ev && 'Evening: ' + dv.ev.split('\n')[0], dv.er, dv.pf && 'Prayer focus: ' + dv.pf].filter(Boolean).map(esc).join('\n')}</p></div>`;
+  if (S.settings.faith && dv && (dv.mv || dv.mr || dv.ev || dv.er || dv.pf)) { const dvl = [dv.mv && '<b>Morning:</b> ' + emph(dv.mv.split('\n')[0]), dv.mr && emph(dv.mr), dv.ev && '<b>Evening:</b> ' + emph(dv.ev.split('\n')[0]), dv.er && emph(dv.er), dv.pf && 'Prayer focus: ' + emph(dv.pf)].filter(Boolean); o += `<div><h4>Devotion</h4><p>${dvl.join('\n')}</p></div>`; }
   return o;
 }
 
@@ -3986,7 +3961,7 @@ function pgPrayerR() {
   const s = pstat(p.status), k = todayKey();
   return `${hdr('Prayer details', 'Update and <em>remark</em>', '')}
   <div class="eyebrow">Prayer</div><textarea rows="2" data-bind="prayers.${i}.t" aria-label="Prayer text">${esc(p.t)}</textarea>
-  <div class="row wrow" style="gap:10px;margin-top:6px"><div style="flex:1;min-width:150px"><div class="eyebrow">For</div><input data-bind="prayers.${i}.who" value="${esc(p.who || '')}" placeholder="Whom or what" aria-label="For whom" style="font-size:15px;width:100%"></div><div><div class="eyebrow">Started</div><input type="date" data-bind="prayers.${i}.start" value="${esc(p.start || '')}" aria-label="Started" style="width:auto;font-size:14px"></div></div>
+  <div class="row" style="gap:10px;margin-top:6px"><div style="flex:1"><div class="eyebrow">For</div><input data-bind="prayers.${i}.who" value="${esc(p.who || '')}" placeholder="Whom or what" aria-label="For whom" style="font-size:15px"></div><div><div class="eyebrow">Started</div><input type="date" data-bind="prayers.${i}.start" value="${esc(p.start || '')}" aria-label="Started" style="width:auto;font-size:14px"></div></div>
   <h3 class="st">Status</h3>
   <div class="chips">${PSTAT.map(x => `<button class="chip ${p.status === x[0] ? 'on' : ''}" style="--tcol:${x[2]}" data-a="prstat" data-id="${p.id}" data-v="${x[0]}" aria-pressed="${p.status === x[0]}">${x[1]}</button>`).join('')}</div>
   ${p.answeredOn ? `<p class="small mut" style="margin:6px 0 0">${s[1]} on ${fmtLong(p.answeredOn)}</p>` : ''}
@@ -4046,7 +4021,7 @@ function pgGT() {
   <div class="gnew"><div class="eyebrow">New goal</div>
   <input id="gt-t" placeholder="Save for emergency fund, Read 12 books..." data-enter="gt-add" aria-label="Goal title">
   <div class="row" style="gap:8px;margin-top:6px"><select id="gt-cat" aria-label="Category">${S.goalCats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="gt-kind" aria-label="Type">${GKIND.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
-  <div class="row" style="gap:8px;margin-top:6px"><input id="gt-target" type="number" inputmode="decimal" min="0" placeholder="Target" aria-label="Target" style="flex:1;font-size:16px;min-width:90px"><input id="gt-unit" placeholder="Unit (books, km)" aria-label="Unit" style="flex:1;font-size:16px;min-width:120px"><input id="gt-due" type="date" min="${YEAR}-01-01" aria-label="Due date" style="flex:1;font-size:14px;min-width:120px"></div>
+  <div class="row" style="gap:8px;margin-top:6px"><input id="gt-target" type="number" inputmode="decimal" min="0" placeholder="Target" aria-label="Target" style="flex:1;font-size:16px"><input id="gt-unit" placeholder="Unit (books, km)" aria-label="Unit" style="flex:1;font-size:16px"><input id="gt-due" type="date" min="${YEAR}-01-01" aria-label="Due date" style="flex:1;font-size:14px"></div>
   <div class="row" style="margin-top:8px"><button id="gt-add" class="btn sm" data-a="gtadd">Add goal</button><span class="small mut">Amount and Count use a target. Milestones use a checklist.</span></div></div>
   <div class="chips" style="margin-top:12px"><button class="chip ${f === 'all' ? 'on' : ''}" data-a="gtfilter" data-v="all">All</button>${S.goalCats.map(c => `<button class="chip ${f === c.id ? 'on' : ''}" data-a="gtfilter" data-v="${c.id}">${esc(c.name)}</button>`).join('')}</div>
   ${list.map(gCard).join('') || '<p class="note">No goals yet. Add one above.</p>'}`;
@@ -4061,7 +4036,7 @@ function pgGTR() {
   <div class="stat3" style="margin-top:12px"><div class="stat"><b style="font-size:22px;padding-top:6px">${gFmt(g, cur)}</b><span>So far</span></div><div class="stat"><b style="font-size:22px;padding-top:6px">${gFmt(g, Math.max(0, tgt - cur))}</b><span>Remaining</span></div><div class="stat"><b>${p.left != null && p.left >= 0 ? p.left : '-'}</b><span>Days left</span></div></div>
   <p class="gpace ${p.cls}">${p.txt}${need ? ' · ' + need : ''}</p>
   ${g.kind === 'steps' ? `<h3 class="st">Milestones<small>${cur}/${tgt}</small></h3>${(g.steps || []).map((s, j) => `<div class="li ${s.done ? 'done' : ''}"><label class="ck"><input type="checkbox" data-bind="goalTrk.${i}.steps.${j}.done" data-refresh="1" ${s.done ? 'checked' : ''} aria-label="Done"><span></span></label><input class="ln" data-bind="goalTrk.${i}.steps.${j}.t" value="${esc(s.t)}" aria-label="Step"><button class="x" data-a="gtstepdel" data-i="${j}" aria-label="Delete step">${ICON.x}</button></div>`).join('')}<div class="addr"><input id="gt-step" placeholder="Add a milestone" data-enter="gt-stepb" aria-label="Milestone"><button id="gt-stepb" class="iconbtn" data-a="gtstep" aria-label="Add">${ICON.plus}</button></div>` : `<h3 class="st">${g.kind === 'pct' ? 'Update progress' : 'Log progress'}</h3>
-  <div class="row" style="gap:8px"><input id="gt-ld" type="date" value="${todayKey()}" min="${YEAR}-01-01" aria-label="Date" style="flex:1.2;font-size:14px;min-width:130px"><input id="gt-lv" type="number" inputmode="decimal" placeholder="${g.kind === 'pct' ? 'Now at %' : g.kind === 'amount' ? 'Amount added' : 'Amount'}" aria-label="Value" style="flex:1;font-size:16px;min-width:110px"></div>
+  <div class="row" style="gap:8px"><input id="gt-ld" type="date" value="${todayKey()}" min="${YEAR}-01-01" aria-label="Date" style="flex:1.2;font-size:14px"><input id="gt-lv" type="number" inputmode="decimal" placeholder="${g.kind === 'pct' ? 'Now at %' : g.kind === 'amount' ? 'Amount added' : 'Amount'}" aria-label="Value" style="flex:1;font-size:16px"></div>
   <div class="addr"><input id="gt-ln" placeholder="Note (optional)" data-enter="gt-lb" aria-label="Note" style="font-size:16px"><button id="gt-lb" class="iconbtn" data-a="gtlog" aria-label="Add entry">${ICON.plus}</button></div>
   ${logs.map(l => `<div class="li upd"><span class="tkt">${fmtShort(l.date)}</span><span class="ln" style="flex:1;padding:6px 0"><b style="font-family:var(--disp);font-size:19px">${g.kind === 'pct' ? l.v + '%' : '+' + gFmt(g, l.v)}</b>${l.note ? ` <span class="mut small">${esc(l.note)}</span>` : ''}</span><button class="x" data-a="gtlogdel" data-i="${l.j}" aria-label="Delete entry">${ICON.x}</button></div>`).join('') || '<p class="small mut">No entries yet.</p>'}`}
   <h3 class="st">Edit</h3>
@@ -4082,7 +4057,10 @@ function pgVision() {
 const AFF_BASE = ['I am capable of handling what today brings.', 'I choose progress over perfection.', 'I am enough, just as I am.', 'My effort matters, even on slow days.', 'I am growing every day.', 'I am allowed to rest and still be strong.', 'I trust myself to make good decisions.', 'I am worthy of love and respect.', 'Small steps are still steps.', 'I release what I cannot control.', 'I am becoming who I want to be.', 'I deserve peace and joy.', 'I am disciplined, focused and kind to myself.', 'Today I will do my best, and that is enough.', 'Kaya ko \'to, isang hakbang sa bawat araw.', 'Sapat na ako, kahit ano pa ang mangyari ngayon.'];
 const AFF_FAITH = ['God is with me, so I will not be afraid.', 'I can do all things through Christ who strengthens me.', 'I am fearfully and wonderfully made.', 'God\'s plans for me are good.', 'His mercies are new every morning.'];
 function seedAffirms() { if (S.affirms.length) return; S.affirms = [...AFF_BASE, ...(S.settings.faith ? AFF_FAITH : [])].map(t => ({ id: uid(), t })); }
-function affStreak() { let n = 0, d = todayKey(); if (!S.affLog[d]) d = addDays(d, -1); while (S.affLog[d]) { n++; d = addDays(d, -1); } return n; }
+/* dayAffSaid: was any affirmation said on day d (legacy boolean-true counts as "said"). affSaidFor: was THIS specific affirmation said on day d. */
+function dayAffSaid(d) { const v = S.affLog[d]; if (!v) return false; if (v === true) return true; if (typeof v === 'object') return Object.keys(v).some(id => v[id]); return false; }
+function affSaidFor(d, id) { const v = S.affLog[d]; return !!(v && typeof v === 'object' && v[id]); }
+function affStreak() { let n = 0, d = todayKey(); if (!dayAffSaid(d)) d = addDays(d, -1); while (dayAffSaid(d)) { n++; d = addDays(d, -1); } return n; }
 function affToday() {
   const L = S.affirms; if (!L.length) return null; const doy = Math.round((parseD(todayKey()) - parseD(`${YEAR}-01-01`)) / 864e5);
   return L[(((doy + (ui.affShift || 0)) % L.length) + L.length) % L.length];
@@ -4224,7 +4202,7 @@ function lifeAction2(a, D, t) {
     case 'vsdel': confirmTap(t, 'Sure?', () => { S.vision.splice(+D.i, 1); persist(); refreshPid('vision'); }); return true;
     case 'affadd': { const v = ($('#af-t')?.value || '').trim(); if (!v) return true; S.affirms.unshift({ id: uid(), t: v }); persist(); refreshPid('affirm'); return true; }
     case 'affdel': { S.affirms.splice(+D.i, 1); persist(); refreshPid('affirm'); return true; }
-    case 'affsaid': { const k = todayKey(); S.affLog[k] = !S.affLog[k]; persist(); refreshPid('affirm'); if (S.affLog[k]) burst(t); return true; }
+    case 'affsaid': { const k = todayKey(), a = affToday(); if (!a) return true; if (!S.affLog[k] || typeof S.affLog[k] !== 'object') S.affLog[k] = {}; const on = !S.affLog[k][a.id]; S.affLog[k][a.id] = on; persist(); refreshPid('affirm'); if (on) burst(t); return true; }
     case 'affshuf': ui.affShift = (ui.affShift || 0) + 1; refreshPid('affirm'); return true;
     case 'ntview': ui.nt.view = D.v; refreshPid('notes'); return true;
     case 'ntsel': ui.nt.sel = D.id; ui.nt.tplEdit = null; refreshPid('notes'); refreshPid('notesr'); if (single) go('notesr'); return true;
@@ -4324,7 +4302,7 @@ function repStats(r) {
   const keys = rangeKeys(r.a, r.z), logs = keys.filter(k => S.logs[k]), tasks = keys.flatMap(k => S.tasks[k] || []), tdone = tasks.filter(x => x.done).length;
   const hab = S.habits.length ? Math.round(keys.reduce((a, k) => a + S.habits.filter(h => S.habitChecks[k]?.[h.id]).length, 0) / (S.habits.length * keys.length) * 100) : null;
   const exp = sumA(S.money.expenses.filter(x => x.date >= r.a && x.date <= r.z)), inc = sumA(S.money.income.filter(x => x.date >= r.a && x.date <= r.z));
-  return { keys, logged: logs.length, days: keys.length, tasks: tasks.length, tdone, hab, exp, inc, devo: keys.filter(k => { const d = S.devo[k]; return d && (d.mv || d.mr || d.ev || d.er); }).length, aff: keys.filter(k => S.affLog[k]).length, events: S.dates.filter(x => x.date >= r.a && x.date <= r.z).length };
+  return { keys, logged: logs.length, days: keys.length, tasks: tasks.length, tdone, hab, exp, inc, devo: keys.filter(k => { const d = S.devo[k]; return d && (d.mv || d.mr || d.ev || d.er); }).length, aff: keys.filter(k => dayAffSaid(k)).length, events: S.dates.filter(x => x.date >= r.a && x.date <= r.z).length };
 }
 function repReportData(r) {
   const st = repStats(r), pr = repRange(ui.rep.off - 1), ps = repStats(pr);
@@ -4368,6 +4346,7 @@ function lifeAction3(a, D, t) {
 
 /* ---- AI: new actions ---- */
 const AI_LIFE_SHAPES = `{"type":"block","date":"YYYY-MM-DD","start":"HH:MM","minutes":60,"text":"","task":"words from an existing task or empty"}  (a time block on that day's hourly schedule)
+{"type":"recurring_block","start":"HH:MM","minutes":60,"text":"","days":[1,2,3,4,5]}  (a repeating time block that fills in automatically; days uses 0=Sunday...6=Saturday, empty array means every day)
 {"type":"pin","text":""}  (a reminder pinned on the Today page)
 {"type":"routine","text":"","days":[0,1,2,3,4,5,6]}  (a daily routine, 0 is Sunday)
 {"type":"task","date":"YYYY-MM-DD","text":"","time":"HH:MM or empty","energy":"high|med|low or empty","size":"big|med|small or empty"}  (tasks for a day. "tomorrow" means the date after today)
@@ -4423,6 +4402,7 @@ function lifeApply(a) {
   const dayOf = x => okDate(x.date) || S.draft.date;
   switch (a.type) {
     case 'block': { const k = dayOf(a), st = /^\d{1,2}:\d{2}$/.test(a.start || '') ? tstr(tmin(a.start)) : ''; if (!st || !a.text) return false; const tk = findBy(S.tasks[k] || [], 't', a.task || a.text); schedOf(k).push({ id: uid(), s: st, m: clamp(+a.minutes || 30, 5, 600), t: a.text, task: tk ? tk.id : '', done: false }); return true; }
+    case 'recurring_block': { const st = /^\d{1,2}:\d{2}$/.test(a.start || '') ? tstr(tmin(a.start)) : ''; if (!st || !a.text) return false; const days = Array.isArray(a.days) ? a.days.map(Number).filter(n => n >= 0 && n <= 6) : []; const tpl = { id: uid(), t: a.text, s: st, m: clamp(+a.minutes || 30, 5, 600), c: '', days }; schedTplList().push(tpl); for (let i = 0; i < 14; i++) { const dte = addDays(todayKey(), i); if (!dte.startsWith(String(YEAR))) continue; if (days.length && !days.includes(parseD(dte).getDay())) continue; const arr = schedOf(dte); if (!arr.some(b => b.fromTpl === tpl.id)) arr.push({ id: uid(), s: tpl.s, m: tpl.m, t: tpl.t, task: '', done: false, c: '', fromTpl: tpl.id }); } return true; }
     case 'pin': { if (!a.text) return false; (S.pins = S.pins || []).push({ id: uid(), t: a.text }); return true; }
     case 'routine': { if (!a.text) return false; (S.routine = S.routine || []).push({ id: uid(), t: a.text, days: Array.isArray(a.days) && a.days.length ? a.days.map(Number) : [0, 1, 2, 3, 4, 5, 6] }); return true; }
     case 'reminder': { if (!a.text) return false; (S.pins = S.pins || []).push({ id: uid(), t: a.text }); return true; }
@@ -4456,6 +4436,7 @@ function lifeApply(a) {
 function lifeDescribe(a) {
   switch (a.type) {
     case 'block': return ['Time block ' + fmtShort(okDate(a.date) || S.draft.date), `${a.start || ''} for ${a.minutes || 30} min: ${a.text || ''}`];
+    case 'recurring_block': return ['Repeating time block', `${a.start || ''} for ${a.minutes || 30} min: ${a.text || ''}, ${Array.isArray(a.days) && a.days.length ? a.days.map(d => WD[(d + 6) % 7]).join(', ') : 'every day'}`];
     case 'pin': case 'reminder': return ['Reminder on Today', a.text];
     case 'vision': return ['Vision board', a.text];
     case 'mission': return ['Mission and words', a.mission || a.word || a.purpose || a.becoming || a.value || ''];
@@ -4619,7 +4600,7 @@ function archiveDates() {
   Object.keys(S.tasks).forEach(k => { if ((S.tasks[k] || []).length) set.add(k); });
   Object.keys(S.devo).forEach(k => { const v = S.devo[k]; if (v && (v.mv || v.mr || v.ev || v.er || v.pf || v.notes)) set.add(k); });
   Object.keys(S.habitChecks || {}).forEach(k => { if (Object.values(S.habitChecks[k] || {}).some(Boolean)) set.add(k); });
-  Object.keys(S.affLog || {}).forEach(k => { if (S.affLog[k]) set.add(k); });
+  Object.keys(S.affLog || {}).forEach(k => { if (dayAffSaid(k)) set.add(k); });
   S.goalTrk.forEach(g => (g.logs || []).forEach(l => set.add(l.date)));
   S.prayers.forEach(p => (p.prayed || []).forEach(k => set.add(k)));
   S.money.expenses.forEach(x => x.date && set.add(x.date)); S.money.income.forEach(x => x.date && set.add(x.date));
@@ -4635,7 +4616,7 @@ function dayExtras(date) {
     o += `<div><h4>Money</h4><p>${[si ? 'Income ' + fm(si) : '', sx ? 'Spent ' + fm(sx) : ''].filter(Boolean).join('  ·  ')}</p></div>`;
   }
   const pr = S.prayers.filter(p => (p.prayed || []).includes(date)); if (pr.length) o += `<div><h4>Prayed for</h4><p>${pr.map(p => esc(p.t)).join('\n')}</p></div>`;
-  if (S.affLog && S.affLog[date]) o += `<div><h4>Affirmation</h4><p>Said it &#10003;</p></div>`;
+  if (dayAffSaid(date)) o += `<div><h4>Affirmation</h4><p>Said it &#10003;</p></div>`;
   return o;
 }
 function dayText(date) {
@@ -4655,13 +4636,13 @@ function entryHTML(date, open) {
   return `<div class="entry ${open ? 'open' : ''}" data-date="${date}"><button class="hd" data-a="toggle" aria-expanded="${!!open}"><span class="dt"><b>${d.getDate()}</b><span>${WD[(d.getDay() + 6) % 7]}</span></span><span class="pv">${esc(dayPreview(date))}</span><span class="md" style="${mc ? 'background:' + mc : ''}"></span>${ICON.down}</button>
   <div class="det"><div><div class="body">
   <p class="small mut" style="margin:0 0 6px">${fmtLong(date)}</p>
-  ${l.intention ? `<div><h4>Morning intention</h4><p>${esc(l.intention)}</p></div>` : ''}
-  ${pr.length ? `<div><h4>3 things for a successful day</h4><p>${pr.map(o => `${(l.pdone || [])[o.i] ? '&#10003;' : '&#9675;'} ${esc(o.x)}`).join('\n')}</p></div>` : ''}
+  ${l.intention ? `<div><h4>Morning intention</h4><p>${emph(l.intention)}</p></div>` : ''}
+  ${pr.length ? `<div><h4>3 things for a successful day</h4><p>${pr.map(o => `${(l.pdone || [])[o.i] ? '&#10003;' : '&#9675;'} ${emph(o.x)}`).join('\n')}</p></div>` : ''}
   ${archiveBits(date, { ...l, intention: '', lesson: '' })}
-  ${l.highlight ? `<div><h4>Highlight</h4><p>${esc(l.highlight)}</p></div>` : ''}
-  ${l.gratitude ? `<div><h4>Grateful for</h4><p>${esc(l.gratitude)}</p></div>` : ''}
-  ${l.lesson ? `<div><h4>Lesson learned</h4><p>${esc(l.lesson)}</p></div>` : ''}
-  ${l.journal ? `<div><h4>Journal</h4><p>${esc(l.journal)}</p></div>` : ''}
+  ${l.highlight ? `<div><h4>Highlight</h4><p>${emph(l.highlight)}</p></div>` : ''}
+  ${l.gratitude ? `<div><h4>Grateful for</h4>${bulletLines(l.gratitude)}</div>` : ''}
+  ${l.lesson ? `<div><h4>Lesson learned</h4><p>${emph(l.lesson)}</p></div>` : ''}
+  ${l.journal ? `<div><h4>Journal</h4><p>${emph(l.journal)}</p></div>` : ''}
   ${dayExtras(date)}
   ${evs.length ? `<div><h4>Events</h4><div class="chips" style="margin-top:5px">${evs.map(evPill).join('')}</div></div>` : ''}
   ${tags || hb ? `<div><h4>Tracked</h4><div class="chips" style="margin-top:5px">${tags}${hb}</div></div>` : ''}
@@ -4699,7 +4680,7 @@ function archSummaryHTML() {
 }
 async function archAI() {
   if (!aiReady()) { toast('Add your Gemini key in Settings first'); return; }
-  const ds = filteredDates().slice().sort().slice(-45); if (!ds.length) return;
+  const ds = filteredDates().slice().sort().slice(-45); if (!ds.length) { toast('No archived days here yet to summarize. Try a different month or clear your search.'); return; }
   const key = 'arch-' + ui.arch.month + '|' + (ui.arch.q || '').trim().toLowerCase();
   const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').slice(0, n);
   const lines = ds.map(k => { const l = S.logs[k] || {}, t = S.tasks[k] || [], dv = S.devo[k] || {}; return `${k}${l.t?.mood ? ' mood ' + l.t.mood : ''}: ${[l.intention && 'intention ' + cut(l.intention, 80), l.highlight && 'highlight ' + cut(l.highlight, 100), l.lesson && 'lesson ' + cut(l.lesson, 120), l.gratitude && 'grateful ' + cut(l.gratitude, 80), l.journal && 'journal ' + cut(l.journal, 160), t.length && `tasks ${t.filter(x => x.done).length}/${t.length}`, (dv.mr || dv.er) && 'devotion ' + cut(dv.mr || dv.er, 80)].filter(Boolean).join('; ')}`; }).join('\n');
@@ -4923,14 +4904,11 @@ function pgChalR() {
 
 /* ---------- log shortcut ---------- */
 function chLogBlock(date) {
-  const act = chActive().filter(o => o.c.start <= date && (!chEnd(o.c) || date <= chEnd(o.c)));
-  if (!act.length) return '';
-  const rows = act.filter(o => o.c.kind === 'daily' || o.c.kind === 'num');
-  const other = act.filter(o => o.c.kind === 'count' || o.c.kind === 'sum');
+  const rows = chActive().filter(o => o.c.start <= date && (!chEnd(o.c) || date <= chEnd(o.c)) && (o.c.kind === 'daily' || o.c.kind === 'num'));
+  if (!rows.length) return '';
   return `<h3 class="st">Challenges</h3>${rows.map(({ c, i }) => c.kind === 'daily'
     ? `<div class="chlg"><b>${esc(c.name)}</b>${chItems(c).map((x, k) => `<label class="li" style="cursor:pointer"><span class="ck"><input type="checkbox" data-a="chtick" data-i="${i}" data-d="${date}" data-k="${k}" ${((c.logs[date] || {})[k]) ? 'checked' : ''}><span></span></span><span class="lnx">${esc(x)}</span></label>`).join('')}</div>`
-    : `<div class="chlg"><b>${esc(c.name)}</b><div class="row"><input type="number" inputmode="decimal" class="fld" data-change="chnum" data-i="${i}" data-d="${date}" value="${c.logs[date] ?? ''}" placeholder="Goal ${c.goalDay}" style="max-width:130px" aria-label="${esc(c.name)} amount"><span class="small mut">${esc(c.unit)}</span></div></div>`).join('')}
-  ${other.map(o => chRow(o)).join('')}`;
+    : `<div class="chlg"><b>${esc(c.name)}</b><div class="row"><input type="number" inputmode="decimal" class="fld" data-change="chnum" data-i="${i}" data-d="${date}" value="${c.logs[date] ?? ''}" placeholder="Goal ${c.goalDay}" style="max-width:130px" aria-label="${esc(c.name)} amount"><span class="small mut">${esc(c.unit)}</span></div></div>`).join('')}`;
 }
 function chPendBar() {
   const n = chPending().length; if (!n) return '';
@@ -5139,9 +5117,10 @@ async function vsFiles(input) {
 
 /* ---------- mission ---------- */
 function pgMission() {
+  const wlen = (S.word || '').length, wfs = wlen > 28 ? 20 : wlen > 20 ? 24 : wlen > 14 ? 30 : wlen > 9 ? 36 : 44;
   return `${hdr('Mission', 'Who I am <em>becoming</em>', 'One paragraph on your purpose and the person you are growing into.')}
   <div class="eyebrow">My mission</div><textarea rows="6" data-bind="mission" placeholder="I am building a year that..." aria-label="Mission statement">${esc(S.mission)}</textarea>
-  <h3 class="st">My word for ${YEAR}</h3><input data-bind="word" value="${esc(S.word)}" placeholder="One word" aria-label="Word of the year" style="font-size:44px;font-style:italic;padding:6px 2px">
+  <h3 class="st">My word for ${YEAR}</h3><input data-bind="word" data-refresh="1" value="${esc(S.word)}" placeholder="One word" aria-label="Word of the year" style="font-size:${wfs}px;font-style:italic;padding:6px 2px;width:100%;box-sizing:border-box">
   <div class="eyebrow" style="margin-top:12px">Why this word</div><textarea rows="4" data-bind="wordWhy" aria-label="Why this word" placeholder="What it asks of you...">${esc(S.wordWhy)}</textarea>`;
 }
 function pgMissionR() {
@@ -5191,12 +5170,12 @@ function pgManifestR() {
 
 /* ---------- affirm ---------- */
 function pgAffirm() {
-  const a = affToday(), k = todayKey(), said = !!S.affLog[k], n = Object.keys(S.affLog).filter(x => S.affLog[x]).length;
+  const a = affToday(), k = todayKey(), said = a ? affSaidFor(k, a.id) : false, n = Object.keys(S.affLog).filter(x => dayAffSaid(x)).length;
   const wk = Array.from({ length: 7 }, (_, j) => addDays(k, j - 6));
   return `${hdr('Affirm', 'Words I <em>live by</em>', 'Say it out loud. Mean it. Do it again tomorrow.')}
   ${a ? `<div class="affc"><div class="eyebrow">Today</div><p>${esc(a.t)}</p><div class="row" style="gap:8px;justify-content:center"><button class="btn ${said ? '' : 'ghost'}" data-a="affsaid">${said ? 'I said it &#10003;' : 'I said it'}</button><button class="btn sm ghost" data-a="affshuf">Another</button></div></div>` : '<p class="note">Add an affirmation on the next page.</p>'}
   <div class="stat3"><div class="stat"><b>${affStreak()}</b><span>Day streak</span></div><div class="stat"><b>${n}</b><span>Days said</span></div><div class="stat"><b>${S.affirms.length}</b><span>In my list</span></div></div>
-  <h3 class="st">This week</h3><div class="affwk">${wk.map(d => `<span class="${S.affLog[d] ? 'on' : ''} ${d === k ? 'tdy' : ''}"><b>${WD[(parseD(d).getDay() + 6) % 7]}</b>${S.affLog[d] ? '&#10003;' : ''}</span>`).join('')}</div>
+  <h3 class="st">This week</h3><div class="affwk">${wk.map(d => `<span class="${dayAffSaid(d) ? 'on' : ''} ${d === k ? 'tdy' : ''}"><b>${WD[(parseD(d).getDay() + 6) % 7]}</b>${dayAffSaid(d) ? '&#10003;' : ''}</span>`).join('')}</div>
   <h3 class="st">Write your own</h3><div class="addr"><input id="af-t" placeholder="I am..." data-enter="af-add" aria-label="Affirmation"><button id="af-add" class="iconbtn" data-a="affadd" aria-label="Add">${ICON.plus}</button></div>
   <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="aiuse" data-i="${AIP_FLAT.findIndex(x => x.l === 'Affirmations')}">Ask AI for more</button></div>`;
 }
@@ -5236,7 +5215,7 @@ function gvAction(a, D, t) {
   return false;
 }
 
-Object.defineProperty(TABNAME, 'gvma', { enumerable: true, configurable: true, get: () => 'GV' + (S && S.settings && S.settings.manifest ? 'M' : '') + (S && S.settings && S.settings.affirm ? 'A' : '') });
+Object.defineProperty(TABNAME, 'gvma', { enumerable: true, configurable: true, get: () => 'GVM' + (S && S.settings && S.settings.affirm ? 'A' : '') });
 const isLastDay = k => { const d = parseD(k), n = new Date(d); n.setDate(n.getDate() + 1); return n.getMonth() !== d.getMonth(); };
 function reviewBar() {
   const t = todayKey(), R = S.settings.rem && S.settings.rem.more; if (!R || !t.startsWith(String(YEAR)) || new Date().getFullYear() !== YEAR) return '';
@@ -5461,7 +5440,9 @@ ui.sch = {}; ui.fsel = '';
 const tmin = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const tstr = n => pad2(Math.floor(n / 60) % 24) + ':' + pad2(n % 60);
 const hlab = h => (h % 12 || 12) + (h % 24 < 12 ? ' AM' : ' PM');
-const schedOf = k => { S.sched = S.sched || {}; return S.sched[k] || (S.sched[k] = []); };
+const schedTplList = () => S.schedTpl || (S.schedTpl = []);
+function materializeRecurring(date, arr) { const list = S.schedTpl; if (!list || !list.length) return; const dow = parseD(date).getDay(); list.forEach(tpl => { if (tpl.days && tpl.days.length && !tpl.days.includes(dow)) return; arr.push({ id: uid(), s: tpl.s, m: tpl.m, t: tpl.t, task: '', done: false, c: tpl.c || '', fromTpl: tpl.id }); }); }
+const schedOf = k => { S.sched = S.sched || {}; const existed = !!S.sched[k]; const arr = S.sched[k] || (S.sched[k] = []); if (!existed) materializeRecurring(k, arr); return arr; };
 const F = () => { S.focus = S.focus || {}; const f = S.focus; f.w = +f.w || 25; f.b = +f.b || 5; f.lb = +f.lb || 15; f.ev = +f.ev || 4; f.log = f.log || {}; return f; };
 const fMin = (ph, f) => ph === 'work' ? f.w : ph === 'short' ? f.b : f.lb;
 const fmtMS = ms => { const s = Math.ceil(ms / 1000); return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); };
@@ -5509,7 +5490,16 @@ function pgSched() {
   <details class="schc" ${ui.schcOpen ? 'open' : ''}><summary data-a="schtoggle">Customize this view</summary>
   <div class="row" style="gap:8px;margin-top:8px"><label class="small mut" style="flex:1">Day starts<select data-bind="settings.dayFrom" data-refresh="1" aria-label="Day starts">${hopt(f0, 0, 23)}</select></label><label class="small mut" style="flex:1">Day ends<select data-bind="settings.dayTo" data-refresh="1" aria-label="Day ends">${hopt(f1, 1, 24)}</select></label></div>
   <div class="chips seg" style="margin-top:8px">${[[36, 'Compact'], [46, 'Normal'], [64, 'Roomy']].map(([p, n]) => `<button class="chip ${PX === p ? 'on' : ''}" data-a="schzoom" data-v="${p}" aria-pressed="${PX === p}">${n}</button>`).join('')}</div>
-  <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm ghost" data-a="schcopy">Copy blocks to tomorrow</button></div></details>`;
+  <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm ghost" data-a="schcopy">Copy blocks to tomorrow</button></div></details>
+  <details class="schc" ${ui.rpOpen ? 'open' : ''}><summary data-a="rptoggle">Repeating blocks</summary>
+  <p class="small mut" style="margin:6px 0">Set a block once and it fills in on its own on the days you pick, as you open those days. AI can add one too, just ask.</p>
+  <input id="rp-t" placeholder="What (e.g., Gym, Quiet time)" aria-label="Repeating block title" style="margin-top:4px">
+  <div class="row" style="gap:8px;margin-top:6px"><input type="time" id="rp-s" value="07:00" aria-label="Start" style="flex:1"><select id="rp-m" aria-label="Length" style="flex:1">${[[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours']].map(([m, n]) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="chips seg" style="margin-top:8px">${RPD.map(([n, d]) => `<button class="chip ${(ui.rpDays || []).includes(d) ? 'on' : ''}" data-a="rpday" data-d="${d}" aria-pressed="${(ui.rpDays || []).includes(d)}">${n}</button>`).join('')}</div>
+  <p class="small mut" style="margin:4px 0">Pick the days, or leave all unpicked for every day.</p>
+  <button class="btn sm" data-a="rpadd" style="margin-top:4px">Add repeating block</button>
+  ${schedTplList().length ? `<div class="eyebrow" style="margin-top:12px">Your repeating blocks</div>${schedTplList().map(tpl => `<div class="li"><span class="ln">${esc(tpl.t)} &middot; ${tpl.s}, ${tpl.m} min &middot; ${tpl.days && tpl.days.length ? RPD.filter(([, d]) => tpl.days.includes(d)).map(([n]) => n).join(', ') : 'Every day'}</span><button class="x" data-a="rpdel" data-id="${tpl.id}" aria-label="Delete repeating block">${ICON.x}</button></div>`).join('')}` : ''}
+  </details>`;
 }
 
 /* ---------- focus timer ---------- */
@@ -5581,6 +5571,17 @@ function focAction(a, D, t) {
     case 'schcol': { const keep = { title: $('#sc-t')?.value, s: $('#sc-s')?.value, m: +$('#sc-m')?.value, task: $('#sc-task')?.value }; ui.sch = { ...ui.sch, c: D.c }; refreshPid('logs'); if (keep.title) $('#sc-t').value = keep.title; if (keep.s) $('#sc-s').value = keep.s; if (keep.m) $('#sc-m').value = keep.m; if (keep.task) $('#sc-task').value = keep.task; return true; }
     case 'schzoom': S.settings.schPx = +D.v; persist(); refreshPid('logs'); return true;
     case 'schcopy': { const nx = addDays(k, 1); if (!nx.startsWith(String(YEAR))) return true; const src = schedOf(k); if (!src.length) { toast('No blocks to copy'); return true; } src.forEach(b => schedOf(nx).push({ id: uid(), s: b.s, m: b.m, t: b.t, task: '', done: false, c: b.c || '' })); persist(); toast(`Copied ${src.length} to ${fmtShort(nx)}`); return true; }
+    case 'rptoggle': { const dt = t.closest('details'); setTimeout(() => { ui.rpOpen = !!dt.open; }, 0); return true; }
+    case 'rpday': { ui.rpDays = ui.rpDays || []; const d = +D.d; ui.rpDays = ui.rpDays.includes(d) ? ui.rpDays.filter(x => x !== d) : [...ui.rpDays, d]; refreshPid('logs'); return true; }
+    case 'rpadd': {
+      const title = ($('#rp-t')?.value || '').trim(); if (!title) { toast('Type what this repeating block is for'); return true; }
+      const s = $('#rp-s')?.value || '07:00', m = +($('#rp-m')?.value || 60), days = (ui.rpDays || []).slice();
+      const tpl = { id: uid(), t: title, s, m, c: '', days };
+      schedTplList().push(tpl);
+      for (let i = 0; i < 14; i++) { const dte = addDays(todayKey(), i); if (!dte.startsWith(String(YEAR))) continue; if (days.length && !days.includes(parseD(dte).getDay())) continue; const arr = schedOf(dte); if (!arr.some(b => b.fromTpl === tpl.id)) arr.push({ id: uid(), s: tpl.s, m: tpl.m, t: tpl.t, task: '', done: false, c: '', fromTpl: tpl.id }); }
+      ui.rpDays = []; persist(); refreshPid('logs'); refreshPid('today'); toast('Repeating block added'); return true;
+    }
+    case 'rpdel': { S.schedTpl = schedTplList().filter(x => x.id !== D.id); persist(); refreshPid('logs'); return true; }
     case 'schhour': ui.sch = { ...ui.sch, edit: undefined, s: pad2(+D.h) + ':00' }; refreshPid('logs'); setTimeout(() => $('#sc-t')?.focus(), 50); return true;
     case 'schpick': ui.sch = { ...ui.sch, edit: undefined, task: D.id }; refreshPid('logs'); return true;
     case 'schdel': S.sched[k] = schedOf(k).filter(b => b.id !== D.id); persist(); refreshPid('logs'); refreshPid('today'); return true;
@@ -5627,6 +5628,7 @@ function pgToday() {
   const first = (S.name || '').trim().split(/\s+/)[0];
   return `<div class="eyebrow">Today</div><h2 class="pt" style="margin:0">${WD7[d.getDay()]}, <em>${fmtShort(tk)}</em></h2>${backupNudge()}${practiceBanner()}
   <p class="sub">${greet()}${first ? ', ' + esc(first) : ''}. Day ${doy} of 365.${S.word ? ` Your word is <b>${esc(S.word)}</b>.` : ''}</p><div class="hr"></div>
+  ${todayProgressHTML(tk)}
   <div class="chips"><button class="chip ai" data-a="tdbrief" ${aiReady() ? '' : 'disabled'}>${ui.briefBusy ? 'Thinking...' : br ? 'Refresh brief' : 'Brief me'}</button><button class="chip ai" data-a="tdplan" ${aiReady() ? '' : 'disabled'}>Plan my time</button>${aiReady() ? '' : '<span class="small mut" style="align-self:center">Add a Gemini key in Settings to use AI here.</span>'}</div>
   ${S.settings.faith ? (v => `<div class="tdverse"><div class="eyebrow">Verse of the day</div><p class="vtx" style="margin:2px 0">${esc(v[1] || '')}</p><p class="small mut" style="margin:0"><i>${esc(v[0] || '')}</i></p></div>`)(verseFor(tk)) : ''}
   ${br ? `<div class="card ai tdbrief"><div class="md">${md(br.t)}</div></div>` : ''}
@@ -5640,6 +5642,25 @@ function pgToday() {
   ${list.map(x => taskRow(tk, x)).join('') || '<p class="small mut">Nothing planned yet.</p>'}
   <div class="addr"><input id="wv-t-${tk}" placeholder="Add a task" data-enter="wv-b-${tk}" aria-label="Add a task for today"><button id="wv-b-${tk}" class="iconbtn sm" data-a="wvadd" data-date="${tk}" aria-label="Add task">${ICON.plus}</button></div>
   ${evs.length || up.length ? `<h3 class="st">Events</h3>${evs.map(evPill).join('')}${up.map(x => `<div class="evr tight ro" style="--tg:${evTag(x).c}"><span class="evd"><b>${+x.date.slice(8)}</b><small>${MS[+x.date.slice(5, 7) - 1]}</small></span><div class="evm"><span>${esc(x.label)}</span></div></div>`).join('')}` : ''}`;
+}
+/* ---- Today's progress bar: what still needs to be logged or updated today ---- */
+const TODAY_TRACK_DEFS = [
+  { id: 'log', label: 'Daily log', feat: () => true, done: tk => { const l = S.logs[tk] || {}; return !!(l.highlight || l.gratitude || l.journal || l.intention); } },
+  { id: 'devo', label: 'Morning devotion', feat: () => !!S.settings.faith, done: tk => { const d = S.devo[tk] || {}; return !!(d.mv || d.mr); } },
+  { id: 'aff', label: 'Affirmation', feat: () => !!S.settings.affirm, done: tk => dayAffSaid(tk) },
+  { id: 'habits', label: 'Habits', feat: () => S.habits.length > 0, done: tk => S.habits.every(h => !!S.habitChecks[tk]?.[h.id]) },
+  { id: 'tasks', label: "Today's tasks", feat: () => true, done: tk => { const l = sortedTasks(tk); return !l.length || l.every(x => x.done); } },
+  { id: 'money', label: 'Money logged', feat: () => true, done: tk => S.money.expenses.some(e => e.date === tk) || S.money.income.some(e => e.date === tk) },
+  { id: 'prayer', label: 'Prayers', feat: () => !!S.settings.faith && S.prayers.length > 0, done: tk => { const w = S.prayers.filter(p => p.status === 'waiting'); return !w.length || w.every(p => p.prayed.includes(tk)); } },
+];
+const todayTrackOn = id => (S.settings.todayTrack || {})[id] !== false;
+const todayTrackActive = () => TODAY_TRACK_DEFS.filter(d => d.feat() && todayTrackOn(d.id));
+function todayProgressHTML(tk) {
+  const active = todayTrackActive(); if (!active.length) return '';
+  const doneN = active.filter(d => d.done(tk)).length, pct = Math.round(doneN / active.length * 100);
+  return `<h3 class="st">Today's progress ${go2('prefs', 'Choose what to track')}</h3>
+  <div class="gbar"><i style="width:${pct}%"></i></div><p class="small mut" style="margin:4px 0 8px">${doneN} of ${active.length} logged so far</p>
+  <div class="chips">${active.map(d => `<span class="chip ${d.done(tk) ? 'on' : ''}" style="cursor:default">${d.done(tk) ? '&#10003; ' : ''}${esc(d.label)}</span>`).join('')}</div>`;
 }
 function missedDays(n) { const tk = todayKey(), out = []; for (let i = 1; i <= n; i++) { const k = addDays(tk, -i); if (k < `${YEAR}-01-01` || k > `${YEAR}-12-31`) continue; const l = S.logs[k]; const has = l && (l.highlight || l.gratitude || l.journal || l.intention || Object.keys(l.t || {}).length); if (!has) out.push(k); } return out; }
 function pgTodayR() {
@@ -5664,13 +5685,13 @@ function trackedItems() { const out = []; allCol().forEach(c => { if (S.settings
 function pgKeep() {
   const tk = todayKey(), tr = trackedItems().sort((a, b) => (a.last || '').localeCompare(b.last || '')).slice(0, 5);
   const gs = S.goalTrk.filter(g => gPct(g) < 100).map(g => { const l = (g.logs || []).map(x => x.date).sort().pop() || g.start || ''; return { g, l, age: l ? Math.round((parseD(tk) - parseD(l)) / 864e5) : 99 }; }).sort((a, b) => b.age - a.age).slice(0, 4);
-  const dv = S.devo[tk] || {}, prW = S.prayers.filter(p => p.status === 'waiting'), notes = S.notesList.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 3), np = S.money.pay.length ? nextPay() : null;
+  const dv = S.devo[tk] || {}, prW = S.prayers.filter(p => p.status === 'waiting'), prToday = prW.filter(p => p.prayed.includes(tk)).length, prDone = prW.length > 0 && prToday === prW.length, notes = S.notesList.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 3), np = S.money.pay.length ? nextPay() : null;
   return `<div class="eyebrow">Keep up</div><h2 class="pt" style="margin:0">Things that <em>need you</em></h2><p class="sub">Gentle reminders from your lists, goals, notes and faith life.</p><div class="hr"></div>
   <h3 class="st" style="margin-top:0">Lists to update ${go2('colhome', 'Lists')}</h3>
   ${tr.map(({ c, it, i, last }) => `<div class="rg"><span>${esc(it.t)}<small class="mut"> ${esc(c.name)}${last ? ', last ' + fmtShort(last) : ', not updated yet'}</small></span><div class="gbar"><i style="width:${trkPct(it)}%"></i></div><button class="x" data-a="trkstep" data-col="${c.id}" data-i="${i}" data-s="1" aria-label="Add progress to ${esc(it.t)}">${ICON.plus}</button></div>`).join('') || '<p class="small mut">Add a target (pages, episodes, savings) to a list item and it will show up here.</p>'}
   <h3 class="st">Goal tracker ${go2('gt', 'Open')}</h3>
   ${gs.map(({ g, age }) => `<button class="rg" style="all:unset;display:grid;grid-template-columns:1fr 70px 38px;gap:8px;align-items:center;cursor:pointer;padding:4px 0;min-height:36px;width:100%" data-a="gtsel" data-id="${g.id}"><span>${esc(g.t)}<small class="mut"> ${age >= 99 ? 'no progress logged' : age === 0 ? 'logged today' : age + 'd since last entry'}</small></span><div class="gbar"><i style="width:${gPct(g)}%"></i></div><em>${gPct(g)}%</em></button>`).join('') || '<p class="small mut">No tracked goals yet. Add one in the Goal tracker.</p>'}
-  ${S.settings.faith ? `<h3 class="st">Faith</h3><div class="chips"><button class="chip ${dv.mv || dv.mr ? 'on' : ''}" data-a="goto" data-id="devo">Morning devotion${dv.mv || dv.mr ? ' &#10003;' : ''}</button><button class="chip ${dv.ev || dv.er ? 'on' : ''}" data-a="goto" data-id="devo">Evening devotion${dv.ev || dv.er ? ' &#10003;' : ''}</button><button class="chip" data-a="goto" data-id="prayer">Prayers waiting: ${prW.length}</button></div>` : ''}
+  ${S.settings.faith ? `<h3 class="st">Faith</h3><div class="chips"><button class="chip ${dv.mv || dv.mr ? 'on' : ''}" data-a="goto" data-id="devo">Morning devotion${dv.mv || dv.mr ? ' &#10003;' : ''}</button><button class="chip ${dv.ev || dv.er ? 'on' : ''}" data-a="goto" data-id="devo">Evening devotion${dv.ev || dv.er ? ' &#10003;' : ''}</button><button class="chip ${prDone ? 'on' : ''}" data-a="goto" data-id="prayer">${prW.length ? `Prayers ${prToday}/${prW.length} prayed today${prDone ? ' &#10003;' : ''}` : 'No prayers waiting'}</button></div>` : ''}
   <h3 class="st">Notes ${go2('notes', 'Open')}</h3>
   <div class="addr"><input id="tn-t" placeholder="Jot something down" data-enter="tn-b" aria-label="Quick note"><button id="tn-b" class="iconbtn sm" data-a="tdnote" aria-label="Save note">${ICON.plus}</button></div>
   <div class="chips" style="margin-top:6px">${notes.map(n => `<button class="chip" data-a="tdnoteopen" data-id="${n.id}">${esc(n.title || 'Untitled')}</button>`).join('')}</div>
@@ -5678,8 +5699,8 @@ function pgKeep() {
   <div class="chips" style="margin-top:10px"><button class="chip ai" data-a="tdask" data-k="gaps" ${aiReady() ? '' : 'disabled'}>Ask AI what I am missing</button></div>`;
 }
 function pgWhy() {
-  const tk = todayKey(), vis = S.vision.filter(v => !v.done), doy = Math.round((parseD(tk) - parseD(`${YEAR}-01-01`)) / 864e5), n = vis.length, pick = Array.from({ length: Math.min(3, n) }, (_, j) => vis[(((doy + j) % n) + n) % n]);
-  const aff = S.settings.affirm ? affToday() : null, said = !!S.affLog[tk], verse = S.settings.faith ? verseFor(tk) : null, mf = (S.manifest || []).filter(m => m.status === 'on')[0], vals = S.values || [];
+  const tk = todayKey(), vis = S.vision.filter(v => !v.done), n = vis.length, pick = vis;
+  const aff = S.settings.affirm ? affToday() : null, said = aff ? affSaidFor(tk, aff.id) : false, verse = S.settings.faith ? verseFor(tk) : null, mf = (S.manifest || []).filter(m => m.status === 'on')[0], vals = S.values || [];
   return `<div class="eyebrow">Your why</div><h2 class="pt" style="margin:0">Remember <em>why</em></h2><p class="sub">Your mission, vision and words, in front of you every day.</p><div class="hr"></div>
   ${S.mission ? `<h3 class="st" style="margin-top:0">Mission ${go2('mission', 'Edit')}</h3><p class="vtx" style="margin:2px 0">${esc(S.mission.length > 240 ? S.mission.slice(0, 240) + '...' : S.mission)}</p>` : `<h3 class="st" style="margin-top:0">Mission ${go2('mission', 'Write it')}</h3><p class="small mut">You have not written your mission yet.</p>`}
   ${S.word ? `<p class="small" style="margin:6px 0 0">Word of the year: <b>${esc(S.word)}</b></p>` : ''}
@@ -5706,7 +5727,7 @@ function tdAction(a, D, t) {
     case 'tdgo': if (['log', 'logt', 'logs', 'logf', 'loge', 'logr'].includes(D.id) && S.draft.date !== todayKey()) goToday(true); go(D.id); if (D.id !== 'logf') refreshLog(); return true;
     case 'tdhome': go('today'); return true;
     case 'tdask': { go('air'); aiSend(D.k === 'log' ? 'Help me log my day. Ask me short questions about my day, then log it with actions (highlight, gratitude, mood, habits, and anything I mention).' : 'Look at my data and tell me what I am missing or falling behind on today: missed logs, lists with targets, goals with no progress, challenges, devotion and prayer. Give at most 4 short bullets and offer actions for the easy ones.'); return true; }
-    case 'tdaff': { const k = todayKey(); S.affLog[k] = !S.affLog[k]; persist(); refreshPid('todayw'); refreshPid('affirm'); if (S.affLog[k]) burst(t); return true; }
+    case 'tdaff': { const k = todayKey(), a = affToday(); if (!a) return true; if (!S.affLog[k] || typeof S.affLog[k] !== 'object') S.affLog[k] = {}; const on = !S.affLog[k][a.id]; S.affLog[k][a.id] = on; persist(); refreshPid('todayw'); refreshPid('affirm'); if (on) burst(t); return true; }
     case 'tdnote': { const v = ($('#tn-t')?.value || '').trim(); if (!v) return true; S.notesList.unshift({ id: uid(), title: v.length > 40 ? v.slice(0, 40) + '...' : v, tpl: 'blank', body: v, created: Date.now(), updated: Date.now() }); persist(); refreshPid('todayk'); refreshPid('notes'); toast('Saved to Notes'); return true; }
     case 'tdnoteopen': ui.nt.sel = D.id; ui.nt.tplEdit = null; go('notes'); refreshPid('notes'); refreshPid('notesr'); return true;
     case 'tdbrief': tdBrief(); return true;
@@ -6301,10 +6322,7 @@ function tabTo(sec) {
   go(id);
 }
 function rebuildPages(keep) {
-  const id = keep || PAGES[cur]?.id;
-  const scL = pgL()?.querySelector('.pg-inner')?.scrollTop || 0, scR = pgR()?.querySelector('.pg-inner')?.scrollTop || 0;
-  buildPages(); const i = idxOf(id); cur = spreadOf(i < 0 ? 0 : i);
-  if (isOpen) { renderSpread(true); const nL = pgL()?.querySelector('.pg-inner'), nR = pgR()?.querySelector('.pg-inner'); if (nL) nL.scrollTop = scL; if (nR) nR.scrollTop = scR; }
+  const id = keep || PAGES[cur]?.id; buildPages(); const i = idxOf(id); cur = spreadOf(i < 0 ? 0 : i); if (isOpen) renderSpread(true);
 }
 
 /* ============ open / close ============ */
