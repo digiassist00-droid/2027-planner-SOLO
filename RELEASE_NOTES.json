@@ -3,12 +3,12 @@
   "source_of_truth": "release_notes table (managed in the Control Plane; whatsnew.js reads it live). This file is the generated copy for this delivery.",
   "entries": [
     {
-      "version": "0.15.0",
+      "version": "0.15.1",
       "date": "2027-01-02",
       "title": "Long text no longer gets cut off",
       "type": "improved",
       "bullets": [
-        "Today's tasks, event names, account/card/bill names, category names, and money notes now wrap to full text instead of cutting off with \"...\"",
+        "Today's tasks, event names, account/card/bill names, category names, and money notes now wrap to full text on their own line instead of cutting off with \"...\" or breaking word-by-word",
         "Those fields grow taller automatically as you type longer names",
         "Scheduled time blocks on the visual timeline now show up to 2 lines of their title instead of cutting off after one",
         "Expense/income note text in money lists now wraps instead of cutting off"

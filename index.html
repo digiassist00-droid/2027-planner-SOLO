@@ -183,7 +183,7 @@ input[type=password],input.plain{font-family:var(--ui);font-style:normal;font-si
 .card{border:1px solid var(--rule);border-radius:4px;padding:14px 16px;background:var(--card)}
 /* list items */
 .li{display:flex;align-items:center;gap:10px;padding:2px 0;border-bottom:1px solid var(--rule)}
-.li .ln{border:0;font-size:19px;padding:5px 2px;transition:color .3s,opacity .3s}
+.li .ln{border:0;font-size:19px;padding:5px 2px;transition:color .3s,opacity .3s;flex:1 1 60px;min-width:0}
 .li.done .ln{text-decoration:line-through;text-decoration-color:var(--gold);color:#8c8c80}
 .li .x{opacity:0;border:0;background:none;color:var(--muted);padding:4px;display:flex;transition:opacity .2s}
 .li:hover .x,.li:focus-within .x{opacity:1}
@@ -353,8 +353,8 @@ select.fld{appearance:auto}
 .mrow .dt b{font-size:26px;font-weight:600;display:block}
 .mrow .dt span{font-family:var(--ui);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--goldd)}
 .mrow .mb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mrow .mb .ln{border:0;font-size:19px;padding:2px}
-.mrow .note-in{border:0;font-family:var(--ui);font-style:normal;font-size:12.5px;color:var(--muted);padding:2px;background:transparent}
+.mrow .mb .ln{border:0;font-size:19px;padding:2px;min-width:0}
+.mrow .note-in{border:0;font-family:var(--ui);font-style:normal;font-size:12.5px;color:var(--muted);padding:2px;background:transparent;min-width:0}
 .mrow .catsel{border:0;font-family:var(--disp);font-style:italic;font-size:19px;padding:2px 18px 2px 2px;background:transparent;color:var(--ink)}
 .mrow .amt{width:96px;flex:none;text-align:right}
 .mrow .x{opacity:.45;border:0;background:none;color:var(--muted);padding:4px;display:flex}
